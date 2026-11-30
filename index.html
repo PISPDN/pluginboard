@@ -951,6 +951,20 @@
   .reqbig .reqst button{font-size:14px;padding:8px 16px}
   .reqbig .rbacts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
   .reqbig .rblog{font-size:12px;color:var(--faint);margin-top:12px;line-height:1.6}
+  .reqsend td{font-size:15px;vertical-align:middle}
+  .reqsend th.num,.reqsend td.num{text-align:right;width:110px}
+  .reqsend td.ask{font-weight:700;font-variant-numeric:tabular-nums;color:var(--muted)}
+  .reqsend input.sq{width:84px;font-size:15px;padding:7px 8px;font-weight:700}
+  .reqsend input.sn{width:100%;font-size:15px;padding:7px 8px;text-align:left}
+  .reqsend tr.less td.ask{color:var(--pending)}
+  .reqsend tr.none td{color:var(--faint)}
+  .reqsend tr.none td.ask{text-decoration:line-through}
+  .reqsend tr.extra td.ask{color:var(--faint);font-weight:400}
+  .reqsend .tag{display:inline-block;margin-left:6px;font-size:11px;font-weight:700;padding:1px 7px;border-radius:999px;background:var(--surface);color:var(--muted)}
+  .reqsend .delrow{margin-left:6px}
+  .rbsendbtns{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 16px}
+  .reqitems s{color:var(--faint)}
+  .reqitems i{font-style:normal;font-size:11.5px;color:var(--pending);margin-left:4px}
   .reqjob{font-size:13px;font-weight:600;margin:4px 0 2px 37px;overflow-wrap:anywhere}
   .reqitems{margin:4px 0 6px 37px;padding:0;list-style:none;font-size:13px;line-height:1.5}
   .reqitems li{display:flex;gap:8px}
@@ -1221,7 +1235,7 @@
 
   var STAT = { pending:"pending", actioned:"actioned", urgent:"urgent" };
   var el = function(id){ return document.getElementById(id); };
-  var BUILD = "2026-11-30b · Requests: click a card to open it big · simpler engineer form";
+  var BUILD = "2026-11-30c · Requests: set what we’re sending next to what they asked for";
 
   /* ---------- header normalisation ---------- */
   var MAP = {
@@ -8692,7 +8706,7 @@
      engineer's personal link; making a new one stops the old one working.
      ========================================================================= */
   var reqS = { state:"", err:"", rev:"", reqs:[], links:[], busy:false, act:"", msg:"", bad:false,
-               showLinks:false, linkName:"", notes:{}, sure:"", copied:"" };
+               showLinks:false, linkName:"", notes:{}, sure:"", copied:"", sendDraft:{} };
   function reqNew(){ return reqS.reqs.filter(function(r){ return r.status==="new"; }); }
   function uniqStr(a){ var o={}, out=[]; a.forEach(function(x){ if(x && !o[x]){ o[x]=1; out.push(x); } }); return out; }
   function reqUrl(key){ return new URL("request.html#k="+key, location.href).href; }
@@ -8768,7 +8782,7 @@
       '<div class="vanname" title="'+esc(r.engineer)+'">'+esc(r.engineer)+'</div>'+
       (r.status==="new"?'<span class="vanneed dlvsoon">New</span>':r.status==="ordered"?'<span class="vanneed ok">Ordered</span>':'<span class="vanneed off">Done</span>')+'</div>';
     if(r.job) h+='<div class="reqjob">'+esc(r.job)+'</div>';
-    h+='<ul class="reqitems">'+(r.items||[]).map(function(i){ return '<li><b>'+esc(i.qty||"")+'</b><span>'+esc(i.name)+'</span></li>'; }).join("")+'</ul>';
+    h+='<ul class="reqitems">'+reqCardLines(r)+'</ul>';
     if(r.notes) h+='<div class="reqnotes">'+esc(r.notes)+'</div>';
     h+='<div class="englines">'+
       engLine("Sent", reqAt(r.at))+
@@ -8907,6 +8921,48 @@
       }
     };
   }
+  // what we're sending: r.sending = [{ name, asked, qty, extra }] — qty "" = not decided yet
+  function reqSendLines(r){
+    if(reqS.sendDraft[r.id]) return reqS.sendDraft[r.id];
+    if(r.sending && r.sending.length) return r.sending.map(function(l){ return { name:l.name, asked:l.asked||"", qty:l.qty==null?"":String(l.qty), extra:!!l.extra }; });
+    return (r.items||[]).map(function(i){ return { name:i.name, asked:i.qty||"", qty:"", extra:false }; });
+  }
+  function reqCardLines(r){
+    if(!(r.sending && r.sending.length))
+      return (r.items||[]).map(function(i){ return '<li><b>'+esc(i.qty||"")+'</b><span>'+esc(i.name)+'</span></li>'; }).join("");
+    return r.sending.map(function(l){
+      var q=String(l.qty==null?"":l.qty), a=String(l.asked||"");
+      if(q==="") return '<li><b>'+esc(a)+'</b><span>'+esc(l.name)+'</span></li>';
+      if(parseFloat(q)===0) return '<li><b>0</b><span><s>'+esc(l.name)+'</s><i>not sending</i></span></li>';
+      return '<li><b>'+esc(q)+'</b><span>'+esc(l.name)+(l.extra?'<i>added</i>':(a&&parseFloat(a)!==parseFloat(q)?'<i>asked '+esc(a)+'</i>':''))+'</span></li>';
+    }).join("");
+  }
+  function reqReadSend(id){
+    var body=el("detailBody"); if(!body || !body.querySelector(".reqsend")) return;
+    var out=[];
+    Array.prototype.forEach.call(body.querySelectorAll(".reqsend tbody tr"), function(tr){
+      var n=tr.querySelector(".sn"), q=tr.querySelector(".sq");
+      out.push({ name: n ? n.value : tr.getAttribute("data-name"), asked: tr.getAttribute("data-asked")||"", qty: q ? q.value.trim() : "", extra: tr.hasAttribute("data-extra") });
+    });
+    reqS.sendDraft[id]=out;
+  }
+  function reqSendTable(r){
+    var lines=reqSendLines(r);
+    return '<table class="otable reqsend"><thead><tr><th>Item</th><th class="num">They asked for</th><th class="num">We’re sending</th></tr></thead><tbody>'+
+      lines.map(function(l, k){
+        var q=String(l.qty), a=String(l.asked||""), cls = l.extra ? "extra" : (q!=="" && parseFloat(q)===0 ? "none" : (q!=="" && a!=="" && parseFloat(q)<parseFloat(a) ? "less" : ""));
+        return '<tr class="'+cls+'" data-name="'+esc(l.name)+'" data-asked="'+esc(a)+'"'+(l.extra?' data-extra="1"':'')+'>'+
+          '<td>'+(l.extra ? '<input class="sn" value="'+esc(l.name)+'" placeholder="Item we’re adding" list="reqItemList">' : esc(l.name))+'</td>'+
+          '<td class="num ask">'+(l.extra?'<span class="tag">added</span>':esc(a))+'</td>'+
+          '<td class="num"><input class="sq" type="number" min="0" step="any" value="'+esc(q)+'" placeholder="'+esc(l.extra?"0":a)+'">'+
+            (l.extra?'<button class="delrow" data-rbdel="'+k+'" title="Remove">×</button>':'')+'</td></tr>';
+      }).join("")+'</tbody></table>'+
+      '<datalist id="reqItemList">'+ORDER_ITEMS.map(function(it){ return '<option value="'+esc(it[0])+'">'; }).join("")+'</datalist>'+
+      '<div class="rbsendbtns"><button class="ghost" id="rbfill">Fill blanks as asked</button><button class="ghost" id="rbadd">+ Add an item we’re sending</button>'+
+        '<button class="primary" id="rbsave">Save quantities</button>'+
+        (r.sendingAt?'<span class="note" style="align-self:center">Last saved '+esc(reqAt(r.sendingAt))+(r.sendingBy?' by '+esc(r.sendingBy):'')+'</span>':'')+'</div>';
+  }
+
   // the big view: same data, bigger, in the board's pop-up
   function openReqDetail(id){
     var r=reqS.reqs.filter(function(x){ return x.id===id; })[0]; if(!r) return;
@@ -8917,7 +8973,7 @@
     el("detailBody").innerHTML='<div class="reqbig">'+
       '<p class="rbmeta">Sent '+esc(reqAt(r.at))+' · '+(r.items||[]).length+' item'+((r.items||[]).length===1?'':'s')+
         (r.job?' · '+esc(r.job):'')+(r.needBy?' · needed '+esc(reqNeedTxt(r.needBy)):'')+(r.how?' · '+esc(r.how):'')+'</p>'+
-      '<table>'+(r.items||[]).map(function(i){ return '<tr><td class="q">'+esc(i.qty||"")+'</td><td>'+esc(i.name)+'</td></tr>'; }).join("")+'</table>'+
+      reqSendTable(r)+
       (r.notes?'<div class="rblab">From '+esc(String(r.engineer).split(" ")[0])+'</div><div class="rbnotes">'+esc(r.notes)+'</div>':'')+
       '<div class="rblab">Note for '+esc(String(r.engineer).split(" ")[0])+' (they see it on their page)</div>'+
       '<div class="reqnote"><input id="reqbignote" value="'+esc(noteVal)+'" placeholder="e.g. On Thursday’s delivery"><button class="ghost" id="reqbigsave">Save note</button></div>'+
@@ -8930,17 +8986,51 @@
     var body=el("detailBody"), inp=el("reqbignote");
     function msg(t){ var m=el("reqbigmsg"); if(m) m.textContent=t; }
     el("reqbigsave").onclick=function(){
-      msg("Saving…");
+      reqReadSend(id); msg("Saving…");
       engPost({ action:"reqset", id:id, note:inp.value, by:cfg.userName||"" }).then(function(d){
-        if(d.ok){ r.note=inp.value; delete reqS.notes[id]; msg("Saved — "+String(r.engineer).split(" ")[0]+" will see it."); reqS.rev=""; fetchReq(); render(); }
+        if(d.ok){ var nv=inp.value; r.note=nv; reqS.reqs.forEach(function(x){ if(x.id===id) x.note=nv; }); delete reqS.notes[id]; msg("Saved — "+String(r.engineer).split(" ")[0]+" will see it."); reqS.rev=""; fetchReq(); render(); }
         else msg(d.error||"The note didn’t save.");
       });
     };
     inp.onkeydown=function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); el("reqbigsave").click(); } };
+    el("rbfill").onclick=function(){
+      Array.prototype.forEach.call(body.querySelectorAll(".reqsend tbody tr"), function(tr){
+        var q=tr.querySelector(".sq"), a=tr.getAttribute("data-asked");
+        if(q && q.value.trim()==="" && a && !tr.hasAttribute("data-extra")) q.value=a;
+      });
+      reqReadSend(id); openReqDetail(id);
+    };
+    el("rbadd").onclick=function(){
+      reqReadSend(id); reqS.sendDraft[id].push({ name:"", asked:"", qty:"", extra:true }); openReqDetail(id);
+      var ns=body.querySelectorAll(".reqsend .sn"); if(ns.length) ns[ns.length-1].focus();
+    };
+    Array.prototype.forEach.call(body.querySelectorAll("[data-rbdel]"), function(b){
+      b.onclick=function(){ reqReadSend(id); reqS.sendDraft[id].splice(+b.getAttribute("data-rbdel"), 1); openReqDetail(id); };
+    });
+    Array.prototype.forEach.call(body.querySelectorAll(".reqsend .sq"), function(q){
+      q.oninput=function(){                                           // colour the row as you type, no redraw (keeps your place)
+        var tr=q.closest("tr"), a=parseFloat(tr.getAttribute("data-asked")), v=q.value.trim(), n=parseFloat(v);
+        if(tr.hasAttribute("data-extra")) return;
+        tr.className = v!=="" && n===0 ? "none" : (v!=="" && !isNaN(a) && n<a ? "less" : "");
+      };
+    });
+    el("rbsave").onclick=function(){
+      reqReadSend(id);
+      var lines=reqS.sendDraft[id].filter(function(l){ return !l.extra || String(l.name).trim(); })
+        .map(function(l){ return { name:String(l.name).trim(), asked:l.asked, qty:l.qty, extra:l.extra }; });
+      msg("Saving…");
+      engPost({ action:"reqset", id:id, sending:JSON.stringify(lines), by:cfg.userName||"" }).then(function(d){
+        if(d.ok){ var now=new Date().toISOString();
+          [r].concat(reqS.reqs.filter(function(x){ return x.id===id; })).forEach(function(x){ x.sending=lines; x.sendingAt=now; x.sendingBy=cfg.userName||""; });
+          delete reqS.sendDraft[id]; openReqDetail(id); msg("Quantities saved — "+String(r.engineer).split(" ")[0]+" will see what’s coming."); reqS.rev=""; fetchReq(); render(); }
+        else msg(d.error||"The quantities didn’t save.");
+      });
+    };
     Array.prototype.forEach.call(body.querySelectorAll("[data-rbst]"), function(b){
       b.onclick=function(){
+        reqReadSend(id);
         var to=b.getAttribute("data-rbst"); if(to===r.status) return;
-        var was=r.status; r.status=to; openReqDetail(id); render();
+        var was=r.status; reqS.reqs.forEach(function(x){ if(x.id===id) x.status=to; }); r.status=to; openReqDetail(id); render();
         engPost({ action:"reqset", id:id, status:to, by:cfg.userName||"" }).then(function(d){
           if(!d.ok){ r.status=was; openReqDetail(id); msg(d.error||"That didn’t save."); }
           reqS.rev=""; fetchReq(); render();

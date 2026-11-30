@@ -74,6 +74,9 @@
   .req .j{ font-weight:600; font-size:15px; }
   .req ul{ margin:6px 0 0; padding-left:18px; font-size:14px; }
   .req .meta{ font-size:13px; color:var(--muted); margin-top:6px; }
+  .req li span{ color:var(--muted); font-size:13px; }
+  .req li.no{ color:var(--muted); }
+  .req li .plus{ color:var(--fern); font-weight:600; }
   .req .office{ margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--ok-soft); font-size:14px; }
   .empty{ color:var(--muted); font-size:14px; }
   .center{ max-width:420px; margin:14vh auto 0; padding:0 18px; text-align:center; color:var(--muted); }
@@ -114,6 +117,16 @@
   }
   function whenTxt(s){ var d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("en-GB",{ day:"numeric", month:"short" })+" "+d.toLocaleTimeString("en-GB",{ hour:"2-digit", minute:"2-digit" }); }
   var ST = { "new":"With the office", ordered:"Ordered", done:"Done" };
+  function lines(r){
+    if(!(r.sending && r.sending.length))
+      return (r.items||[]).map(function(i){ return '<li>'+(i.qty?esc(i.qty)+' × ':'')+esc(i.name)+'</li>'; }).join("");
+    return r.sending.map(function(l){
+      var q = l.qty==null ? "" : String(l.qty), a = String(l.asked||"");
+      if(q==="") return '<li>'+(a?esc(a)+' × ':'')+esc(l.name)+'</li>';
+      if(parseFloat(q)===0) return '<li class="no">'+esc(l.name)+' <span>— not being sent'+(a?' (you asked for '+esc(a)+')':'')+'</span></li>';
+      return '<li>'+esc(q)+' × '+esc(l.name)+(l.extra?' <span class="plus">added by the office</span>':(a&&parseFloat(a)!==parseFloat(q)?' <span>(you asked for '+esc(a)+')</span>':''))+'</li>';
+    }).join("");
+  }
 
   function load(){
     if(!API){ app.innerHTML='<div class="center"><b>Page not set up</b>config.js is missing next to this page.</div>'; return; }
@@ -148,7 +161,7 @@
       '<button class="send" id="send"'+(S.busy?" disabled":"")+'>'+(S.busy?"Sending…":"Send to the office")+'</button></form>';
     h += '<h2>Your requests</h2>' + (S.mine.length ? S.mine.map(function(r){
       return '<div class="req s-'+esc(r.status)+'"><div class="h"><span class="j">'+esc(whenTxt(r.at))+'</span><span class="st">'+esc(ST[r.status]||r.status)+'</span></div>'+
-        '<ul>'+(r.items||[]).map(function(i){ return '<li>'+(i.qty?esc(i.qty)+' × ':'')+esc(i.name)+'</li>'; }).join("")+'</ul>'+
+        '<ul>'+lines(r)+'</ul>'+
         (r.notes?'<div class="meta">'+esc(r.notes)+'</div>':'')+
         (r.note?'<div class="office">Office: '+esc(r.note)+'</div>':'')+'</div>';
     }).join("") : '<p class="empty">Nothing sent yet, '+esc(first)+'.</p>');
