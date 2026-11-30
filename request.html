@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Materials request · Plug In</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#006837">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Materials">
@@ -25,7 +25,8 @@
            --amber:#E8A54B; --amber-soft:#2A2213; --ok-soft:#223018; color-scheme: dark; }
   }
   *{ box-sizing:border-box; }
-  html,body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); -webkit-text-size-adjust:100%; touch-action:manipulation; }
+  *{ touch-action:manipulation; }
   body{ padding-bottom:env(safe-area-inset-bottom,0px); }
   button,input,textarea{ font:inherit; color:inherit; }
   :focus-visible{ outline:3px solid var(--fern); outline-offset:2px; }
@@ -33,6 +34,7 @@
   header{ background:#006837; color:#fff; padding:calc(18px + env(safe-area-inset-top,0px)) 18px 18px; }
   header h1{ margin:0; font-size:22px; font-weight:600; line-height:1.2; }
   header p{ margin:4px 0 0; font-size:14px; opacity:.85; }
+  .intro{ margin:0 0 18px; color:var(--muted); font-size:14px; }
 
   main{ max-width:560px; margin:0 auto; padding:18px 16px 48px; }
   fieldset{ border:0; margin:0 0 22px; padding:0; }
@@ -135,25 +137,19 @@
     if(S.ok) h += '<div class="msg good">'+esc(S.ok)+'</div>';
     if(S.err) h += '<div class="msg bad">'+esc(S.err)+'</div>';
     h += '<form id="f" novalidate>'+
-      '<fieldset><label class="lab" for="job">Job or customer <span class="opt">optional</span></label>'+
-      '<input type="text" id="job" value="'+esc(S.job)+'" placeholder="e.g. Smith, 14 Park Road, CR0" autocomplete="off"></fieldset>'+
-      '<fieldset><legend>Needed by</legend><div class="chips">'+
-        chip("need","today","Today",S.need)+chip("need","tomorrow","Tomorrow",S.need)+chip("need","date","Pick a day",S.need)+chip("need","","No rush",S.need)+'</div>'+
-        (S.need==="date"?'<input type="date" class="pickdate" id="nd" value="'+esc(S.needDate)+'" aria-label="Needed by">':'')+'</fieldset>'+
-      '<fieldset><legend>Getting it</legend><div class="chips">'+
-        chip("how","Collect from a branch","I’ll collect from a branch",S.how)+chip("how","Deliver to me","Deliver to me",S.how)+chip("how","","Either",S.how)+'</div></fieldset>'+
+      '<p class="intro">For your next delivery from the warehouse.</p>'+
       '<fieldset><legend>What you need</legend><div class="items">'+S.items.map(function(it, i){
         return '<div class="item"><input type="text" list="itemlist" data-in="'+i+'" value="'+esc(it.name)+'" placeholder="Item — type to search" aria-label="Item '+(i+1)+'" autocomplete="off">'+
           '<div class="qty"><button type="button" data-dn="'+i+'" aria-label="One less">−</button><input type="text" inputmode="decimal" data-iq="'+i+'" value="'+esc(it.qty)+'" aria-label="Quantity"><button type="button" data-up="'+i+'" aria-label="One more">+</button></div>'+
           '<button type="button" class="rm" data-rm="'+i+'" aria-label="Remove this item"'+(S.items.length===1?' style="visibility:hidden"':'')+'>×</button></div>';
       }).join("")+'</div><button type="button" class="add" id="add">+ Add another item</button></fieldset>'+
       '<fieldset><label class="lab" for="nt">Anything else <span class="opt">optional</span></label>'+
-      '<textarea id="nt" placeholder="Sizes, brand, why it’s needed…">'+esc(S.notes)+'</textarea></fieldset>'+
+      '<textarea id="nt" placeholder="Sizes, brand, anything the warehouse should know…">'+esc(S.notes)+'</textarea></fieldset>'+
       '<button class="send" id="send"'+(S.busy?" disabled":"")+'>'+(S.busy?"Sending…":"Send to the office")+'</button></form>';
     h += '<h2>Your requests</h2>' + (S.mine.length ? S.mine.map(function(r){
-      return '<div class="req s-'+esc(r.status)+'"><div class="h"><span class="j">'+esc(r.job||"Materials")+'</span><span class="st">'+esc(ST[r.status]||r.status)+'</span></div>'+
+      return '<div class="req s-'+esc(r.status)+'"><div class="h"><span class="j">'+esc(whenTxt(r.at))+'</span><span class="st">'+esc(ST[r.status]||r.status)+'</span></div>'+
         '<ul>'+(r.items||[]).map(function(i){ return '<li>'+(i.qty?esc(i.qty)+' × ':'')+esc(i.name)+'</li>'; }).join("")+'</ul>'+
-        '<div class="meta">Sent '+esc(whenTxt(r.at))+(r.needBy?' · needed '+esc(dayTxt(r.needBy)):'')+(r.how?' · '+esc(r.how.toLowerCase()):'')+'</div>'+
+        (r.notes?'<div class="meta">'+esc(r.notes)+'</div>':'')+
         (r.note?'<div class="office">Office: '+esc(r.note)+'</div>':'')+'</div>';
     }).join("") : '<p class="empty">Nothing sent yet, '+esc(first)+'.</p>');
     app.innerHTML = h + '</main>';
@@ -161,9 +157,7 @@
   }
   function grab(){
     var q = function(id){ return document.getElementById(id); };
-    if(q("job")) S.job = q("job").value;
     if(q("nt")) S.notes = q("nt").value;
-    if(q("nd")) S.needDate = q("nd").value;
     Array.prototype.forEach.call(document.querySelectorAll("[data-in]"), function(x){ S.items[+x.getAttribute("data-in")].name = x.value; });
     Array.prototype.forEach.call(document.querySelectorAll("[data-iq]"), function(x){ S.items[+x.getAttribute("data-iq")].qty = x.value; });
   }
@@ -173,8 +167,6 @@
     f.onclick = function(ev){
       var b = ev.target.closest("button"); if(!b || b.id==="send") return;
       grab(); S.ok = "";
-      if(b.hasAttribute("data-need")){ S.need = b.getAttribute("data-need"); render(); if(S.need==="date"){ var nd=document.getElementById("nd"); if(nd) nd.focus(); } return; }
-      if(b.hasAttribute("data-how")){ S.how = b.getAttribute("data-how"); render(); return; }
       if(b.hasAttribute("data-up")){ bump(+b.getAttribute("data-up"), 1); render(); return; }
       if(b.hasAttribute("data-dn")){ bump(+b.getAttribute("data-dn"), -1); render(); return; }
       if(b.hasAttribute("data-rm")){ S.items.splice(+b.getAttribute("data-rm"), 1); render(); return; }
@@ -185,16 +177,15 @@
       grab(); S.err = ""; S.ok = "";
       var items = S.items.filter(function(i){ return i.name.trim(); });
       if(!items.length){ S.err = "Add at least one item."; render(); return; }
-      if(S.need==="date" && !S.needDate){ S.err = "Pick the day you need it by, or choose another option."; render(); return; }
       if(!S.nonce) S.nonce = Date.now()+"_"+Math.random().toString(36).slice(2);
       S.busy = true; render();
-      post({ action:"reqsubmit", key:key, job:S.job.trim(), needBy:needBy(), how:S.how, notes:S.notes.trim(),
+      post({ action:"reqsubmit", key:key, notes:S.notes.trim(),
              items:JSON.stringify(items.map(function(i){ return { name:i.name.trim(), qty:i.qty.trim() }; })), nonce:S.nonce }).then(function(d){
         S.busy = false;
         if(d.ok){
           S.mine = d.mine || S.mine; S.nonce = "";
-          S.ok = "Sent — it’s on the office board now. You’ll see it change to Ordered below.";
-          S.job = ""; S.notes = ""; S.items = [{ name:"", qty:"1" }]; S.need = "tomorrow"; S.needDate = ""; S.how = "";
+          S.ok = "Sent — it’s on the office board now. You’ll see it change below once it’s sorted.";
+          S.notes = ""; S.items = [{ name:"", qty:"1" }];
           render(); window.scrollTo(0, 0);
         } else { S.err = d.error || "That didn’t send — try again."; render(); }
       });

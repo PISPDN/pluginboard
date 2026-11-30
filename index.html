@@ -937,6 +937,20 @@
   .reqcard.s-new{border-left-color:var(--pending)}
   .reqcard.s-ordered{border-left-color:var(--actioned)}
   .reqcard.s-done{opacity:.72}
+  .reqcard{cursor:pointer}
+  html{touch-action:manipulation}
+  .reqcard:hover{border-color:var(--live)}
+  .reqbig{font-size:15px}
+  .reqbig .rbmeta{color:var(--muted);font-size:13px;margin:0 0 14px}
+  .reqbig table{width:100%;border-collapse:collapse;margin:0 0 14px}
+  .reqbig td{padding:10px 8px;border-top:1px solid var(--line);font-size:16px;vertical-align:top}
+  .reqbig td.q{width:70px;font-weight:700;color:var(--live);font-variant-numeric:tabular-nums;text-align:right}
+  .reqbig .rbnotes{white-space:pre-wrap;background:var(--surface);border-radius:8px;padding:10px 12px;margin:0 0 14px;overflow-wrap:anywhere}
+  .reqbig .rblab{font-size:12px;font-weight:700;color:var(--muted);margin:0 0 6px}
+  .reqbig .reqnote input{font-size:14px;padding:9px 10px}
+  .reqbig .reqst button{font-size:14px;padding:8px 16px}
+  .reqbig .rbacts{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}
+  .reqbig .rblog{font-size:12px;color:var(--faint);margin-top:12px;line-height:1.6}
   .reqjob{font-size:13px;font-weight:600;margin:4px 0 2px 37px;overflow-wrap:anywhere}
   .reqitems{margin:4px 0 6px 37px;padding:0;list-style:none;font-size:13px;line-height:1.5}
   .reqitems li{display:flex;gap:8px}
@@ -1207,7 +1221,7 @@
 
   var STAT = { pending:"pending", actioned:"actioned", urgent:"urgent" };
   var el = function(id){ return document.getElementById(id); };
-  var BUILD = "2026-11-30a · Requests tab (engineer materials requests) · phone PO page";
+  var BUILD = "2026-11-30b · Requests: click a card to open it big · simpler engineer form";
 
   /* ---------- header normalisation ---------- */
   var MAP = {
@@ -8720,12 +8734,11 @@
 
   function reqSpecs(list){
     return [
-      { key:"q", type:"search", placeholder:"Search item, job, notes…" },
+      { key:"q", type:"search", placeholder:"Search items, notes…" },
       { key:"st", label:"Show", options:[{v:"",t:"Open (new + ordered)"},{v:"new",t:"New"},{v:"ordered",t:"Ordered"},{v:"done",t:"Done"},{v:"all",t:"Everything"}] },
       { key:"eng", label:"Engineer", options:optList(uniq(list, function(r){ return r.engineer; }), "All engineers") },
       { key:"when", label:"Sent", options:[{v:"",t:"Any time"},{v:"today",t:"Today"},{v:"7",t:"Last 7 days"},{v:"30",t:"Last 30 days"}] },
-      { key:"need", label:"Needed", options:[{v:"",t:"Any"},{v:"late",t:"Today or overdue"},{v:"has",t:"Has a date"},{v:"collect",t:"Collecting from a branch"},{v:"deliver",t:"Deliver to them"}] },
-      { key:"sort", label:"Sort", options:[{v:"",t:"Newest first"},{v:"old",t:"Oldest first"},{v:"need",t:"Needed soonest"},{v:"eng",t:"Engineer A–Z"}] }
+      { key:"sort", label:"Sort", options:[{v:"",t:"Newest first"},{v:"old",t:"Oldest first"},{v:"eng",t:"Engineer A–Z"}] }
     ];
   }
   function reqPass(r){
@@ -8750,7 +8763,7 @@
     var id=esc(r.id), late = r.needBy && r.needBy<=reqToday() && r.status!=="done";
     var noteVal = reqS.notes[r.id]!=null ? reqS.notes[r.id] : (r.note||"");
     var last=(r.log||[]).filter(function(l){ return l.st===r.status && l.by && l.by!==r.engineer; }).slice(-1)[0];
-    var h='<div class="vancard reqcard s-'+esc(r.status)+'">'+
+    var h='<div class="vancard reqcard s-'+esc(r.status)+'" data-ropen="'+id+'" title="Click to open">'+
       '<div class="vanhead"><div class="avatar" style="background:'+colorFor(r.engineer)+'">'+esc(initials(r.engineer))+'</div>'+
       '<div class="vanname" title="'+esc(r.engineer)+'">'+esc(r.engineer)+'</div>'+
       (r.status==="new"?'<span class="vanneed dlvsoon">New</span>':r.status==="ordered"?'<span class="vanneed ok">Ordered</span>':'<span class="vanneed off">Done</span>')+'</div>';
@@ -8835,7 +8848,13 @@
     var ln=view.querySelector("[data-rlname]");
     if(ln) ln.oninput=function(){ reqS.linkName=ln.value; };
     view.onclick=function(ev){
-      var b=ev.target.closest("[data-ract]"); if(!b || b.disabled) return;
+      var b=ev.target.closest("[data-ract]");
+      if(!b){
+        var card=ev.target.closest("[data-ropen]");
+        if(card && !ev.target.closest("input,button,a,select,textarea")) openReqDetail(card.getAttribute("data-ropen"));
+        return;
+      }
+      if(b.disabled) return;
       var a=b.getAttribute("data-ract"), id=b.getAttribute("data-rid"), nm=b.getAttribute("data-rname");
       if(a!=="del" && a!=="fresh" && a!=="off") reqS.sure="";
       if(a==="reload"){ reqS.state=""; reqS.rev=""; fetchReq(); render(); return; }
@@ -8888,6 +8907,48 @@
       }
     };
   }
+  // the big view: same data, bigger, in the board's pop-up
+  function openReqDetail(id){
+    var r=reqS.reqs.filter(function(x){ return x.id===id; })[0]; if(!r) return;
+    var noteVal = reqS.notes[r.id]!=null ? reqS.notes[r.id] : (r.note||"");
+    var stTxt={ "new":"New", ordered:"Ordered", done:"Done" };
+    el("detail").classList.add("wide");
+    el("detailTitle").firstChild.textContent=r.engineer+" — materials request ";
+    el("detailBody").innerHTML='<div class="reqbig">'+
+      '<p class="rbmeta">Sent '+esc(reqAt(r.at))+' · '+(r.items||[]).length+' item'+((r.items||[]).length===1?'':'s')+
+        (r.job?' · '+esc(r.job):'')+(r.needBy?' · needed '+esc(reqNeedTxt(r.needBy)):'')+(r.how?' · '+esc(r.how):'')+'</p>'+
+      '<table>'+(r.items||[]).map(function(i){ return '<tr><td class="q">'+esc(i.qty||"")+'</td><td>'+esc(i.name)+'</td></tr>'; }).join("")+'</table>'+
+      (r.notes?'<div class="rblab">From '+esc(String(r.engineer).split(" ")[0])+'</div><div class="rbnotes">'+esc(r.notes)+'</div>':'')+
+      '<div class="rblab">Note for '+esc(String(r.engineer).split(" ")[0])+' (they see it on their page)</div>'+
+      '<div class="reqnote"><input id="reqbignote" value="'+esc(noteVal)+'" placeholder="e.g. On Thursday’s delivery"><button class="ghost" id="reqbigsave">Save note</button></div>'+
+      '<div class="rbacts"><span class="reqst">'+["new","ordered","done"].map(function(st){
+          return '<button class="st-'+st+(r.status===st?" on":"")+'" data-rbst="'+st+'">'+stTxt[st]+'</button>'; }).join("")+'</span>'+
+        '<span class="rbmsg" id="reqbigmsg"></span></div>'+
+      ((r.log||[]).length?'<div class="rblog">'+(r.log||[]).map(function(l){ return esc(reqAt(l.at))+' — '+esc(stTxt[l.st]||l.st)+(l.by?' by '+esc(l.by):''); }).join("<br>")+'</div>':'')+
+      '</div>';
+    el("detail").classList.add("show");
+    var body=el("detailBody"), inp=el("reqbignote");
+    function msg(t){ var m=el("reqbigmsg"); if(m) m.textContent=t; }
+    el("reqbigsave").onclick=function(){
+      msg("Saving…");
+      engPost({ action:"reqset", id:id, note:inp.value, by:cfg.userName||"" }).then(function(d){
+        if(d.ok){ r.note=inp.value; delete reqS.notes[id]; msg("Saved — "+String(r.engineer).split(" ")[0]+" will see it."); reqS.rev=""; fetchReq(); render(); }
+        else msg(d.error||"The note didn’t save.");
+      });
+    };
+    inp.onkeydown=function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); el("reqbigsave").click(); } };
+    Array.prototype.forEach.call(body.querySelectorAll("[data-rbst]"), function(b){
+      b.onclick=function(){
+        var to=b.getAttribute("data-rbst"); if(to===r.status) return;
+        var was=r.status; r.status=to; openReqDetail(id); render();
+        engPost({ action:"reqset", id:id, status:to, by:cfg.userName||"" }).then(function(d){
+          if(!d.ok){ r.status=was; openReqDetail(id); msg(d.error||"That didn’t save."); }
+          reqS.rev=""; fetchReq(); render();
+        });
+      };
+    });
+  }
+
   var reqNoteT=null;
   function reqSaveNote(id){
     var v=reqS.notes[id]; if(v==null) return;

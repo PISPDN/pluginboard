@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>PO numbers · Plug In</title>
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <meta name="theme-color" content="#333333">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="PO numbers">
@@ -23,7 +23,8 @@
     :root{ --bg:#1C1C1C; --panel:#262626; --ink:#ECEEEC; --muted:#A0A6A2; --line:#363836; --green:#78D23D; color-scheme: dark; }
   }
   *{ box-sizing:border-box; }
-  html,body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); -webkit-text-size-adjust:100%; }
+  html,body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); -webkit-text-size-adjust:100%; touch-action:manipulation; }
+  *{ touch-action:manipulation; }
   body{ padding-bottom:env(safe-area-inset-bottom,0px); }
   button,input{ font:inherit; }
   :focus-visible{ outline:3px solid var(--fern); outline-offset:2px; }
