@@ -932,6 +932,36 @@
   .engwaitf .primary{padding:7px 14px;font-size:12.5px}
   @media (max-width:600px){ .engslots,.engwaitf,.englines{margin-left:0} }
   a.tbtn{text-decoration:none;display:inline-flex;align-items:center}
+  /* ---------- engineer materials requests (2026-11-30a) ---------- */
+  .reqcard{display:flex;flex-direction:column;border-left:4px solid var(--line)}
+  .reqcard.s-new{border-left-color:var(--pending)}
+  .reqcard.s-ordered{border-left-color:var(--actioned)}
+  .reqcard.s-done{opacity:.72}
+  .reqjob{font-size:13px;font-weight:600;margin:4px 0 2px 37px;overflow-wrap:anywhere}
+  .reqitems{margin:4px 0 6px 37px;padding:0;list-style:none;font-size:13px;line-height:1.5}
+  .reqitems li{display:flex;gap:8px}
+  .reqitems b{font-variant-numeric:tabular-nums;min-width:28px;color:var(--live)}
+  .reqnotes{margin:0 0 6px 37px;font-size:12.5px;color:var(--muted);white-space:pre-wrap;overflow-wrap:anywhere}
+  .reqnote{display:flex;gap:6px;margin:4px 0 2px}
+  .reqnote input{flex:1;border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:12.5px;color:var(--ink);background:var(--panel);min-width:0}
+  .reqnote input:focus{outline:2px solid var(--live);outline-offset:-1px;border-color:var(--live)}
+  .reqst{display:inline-flex;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+  .reqst button{border:0;background:var(--panel);color:var(--muted);font:inherit;font-size:12px;font-weight:600;padding:5px 10px;cursor:pointer}
+  .reqst button+button{border-left:1px solid var(--line)}
+  .reqst button.on.st-new{background:var(--pending);color:#fff}
+  .reqst button.on.st-ordered{background:var(--actioned);color:#fff}
+  .reqst button.on.st-done{background:var(--muted);color:var(--panel)}
+  .reqdue{font-weight:700}
+  .reqdue.late{color:var(--urgent)}
+  .reqlinks{background:var(--panel);border:1px solid var(--live);border-radius:12px;padding:14px 16px;margin-bottom:14px}
+  .reqlinks table{width:100%;border-collapse:collapse;font-size:13px;margin-top:8px}
+  .reqlinks td{padding:7px 6px;border-top:1px solid var(--line);vertical-align:middle}
+  .reqlinks td.n{font-weight:600;white-space:nowrap}
+  .reqlinks td.u{color:var(--muted);font-size:12px;white-space:nowrap}
+  .reqlinks td.b{text-align:right;white-space:nowrap}
+  .reqlinks td.b .ghost{padding:4px 9px;font-size:12px;margin-left:4px}
+  .reqlinks .reqadd{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+  .reqlinks .reqadd input{border:1px solid var(--line);border-radius:7px;padding:6px 8px;font:inherit;font-size:13px;color:var(--ink);background:var(--panel);min-width:220px}
 </style>
 
 <div class="topbar">
@@ -942,6 +972,7 @@
   <button class="tbtn bell" id="bellBtn" title="Notifications" aria-label="Notifications"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><span class="bellbadge" id="notifBadge" hidden>0</span></button>
   <button class="tbtn" id="themeBtn" title="Toggle dark mode"></button>
   <a class="tbtn" id="helpBtn" href="https://claude.ai/artifact/A1GEhDE1NZCN74YZuVNFNy#assistant" target="_blank" rel="noopener" title="Ask the warehouse knowledge base (opens in claude.ai)">Help</a>
+  <a class="tbtn" id="poBtn" href="po.html" target="_blank" rel="noopener" title="Latest PO per wholesaler — open on your phone and add it to the home screen">PO page</a>
   <button class="tbtn" id="refreshBtn">Refresh</button>
   <button class="tbtn" id="settingsBtn">Settings</button>
 </div>
@@ -950,6 +981,7 @@
   <button class="tab on" data-tab="board" id="tabBoard">Board</button>
   <button class="tab" data-tab="calendar" id="tabCalendar">Calendar</button>
   <button class="tab" data-tab="orders" id="tabOrders">Orders <span class="tabbadge" id="ordBadge" hidden>0</span></button>
+  <button class="tab" data-tab="requests" id="tabRequests">Requests <span class="tabbadge" id="reqBadge" hidden>0</span></button>
   <span class="tabspacer"></span>
   <button class="tab" data-tab="levels" id="tabLevels">Levels <span class="tabbadge" id="lvlBadge" hidden>0</span></button>
   <button class="tab" data-tab="vans" id="tabVans">Van stock <span class="tabbadge" id="vanBadge" hidden>0</span></button>
@@ -975,6 +1007,7 @@
 <div class="levelsview" id="vanview" style="display:none"></div>
 <div class="levelsview" id="dlvview" style="display:none"></div>
 <div class="levelsview" id="engview" style="display:none"></div>
+<div class="levelsview" id="reqview" style="display:none"></div>
 <div class="stockview" id="stockview" style="display:none"></div>
 <div class="tshview" id="tshview" style="display:none"></div>
 <div class="errview" id="errview" style="display:none"></div>
@@ -1174,7 +1207,7 @@
 
   var STAT = { pending:"pending", actioned:"actioned", urgent:"urgent" };
   var el = function(id){ return document.getElementById(id); };
-  var BUILD = "2026-11-27c · Matching dropdowns show what’s on each order / invoice";
+  var BUILD = "2026-11-30a · Requests tab (engineer materials requests) · phone PO page";
 
   /* ---------- header normalisation ---------- */
   var MAP = {
@@ -1537,7 +1570,7 @@
     }catch(e){}
   }
   function refreshAll(showErr){
-    if(cfg.apiUrl){ fetchData(showErr); fetchLevels(false); fetchVans(false); fetchDlv(); fetchEng(); fetchMat(false); ordSync(); return; }
+    if(cfg.apiUrl){ fetchData(showErr); fetchLevels(false); fetchVans(false); fetchDlv(); fetchEng(); fetchReq(); fetchMat(false); ordSync(); return; }
     fetchShifts(showErr); fetchErrors(); fetchStock(); fetchFlow(); fetchSortly(); fetchQty(); fetchTasks();
   }
 
@@ -2368,6 +2401,7 @@
     renderVans();
     renderDeliveries();
     renderEngineers();
+    renderRequests();
     renderTasks();
     renderFlow();
     renderCalendar();
@@ -2521,8 +2555,10 @@
     var vb=el("vanBadge");
     if(vb){ if(nVan>0){ vb.textContent=nVan; vb.hidden=false; } else { vb.hidden=true; } }
     // the bell gets ONE van line (not one per engineer), so it stays readable
-    var nb=el("notifBadge"), nLow=lowLevels().length, nDlv=((dlv.state==="ok"||dlv.state==="stale")&&dlvAlerts().length)?1:0, n=notifItems().length+nLow+nTsh+(nVan?1:0)+nDlv+(engWaiting().length?1:0);
+    var nb=el("notifBadge"), nLow=lowLevels().length, nDlv=((dlv.state==="ok"||dlv.state==="stale")&&dlvAlerts().length)?1:0, n=notifItems().length+nLow+nTsh+(nVan?1:0)+nDlv+(engWaiting().length?1:0)+(reqNew().length?1:0);
     var gb=el("engBadge"), gn=engWaiting().length;
+    var rb=el("reqBadge"), rn=reqNew().length;
+    if(rb){ if(rn>0){ rb.textContent=rn; rb.hidden=false; } else { rb.hidden=true; } }
     if(gb){ if(gn>0){ gb.textContent=gn; gb.hidden=false; } else { gb.hidden=true; } }
     var lb=el("lvlBadge");
     if(lb){ if(nLow>0){ lb.textContent=nLow; lb.hidden=false; } else { lb.hidden=true; } }
@@ -2554,6 +2590,7 @@
     el("vanview").style.display = t==="vans"?"block":"none";
     el("dlvview").style.display = t==="deliveries"?"block":"none";
     el("engview").style.display = t==="engineers"?"block":"none";
+    el("reqview").style.display = t==="requests"?"block":"none";
     el("errview").style.display  = t==="errors"?"block":"none";
     el("tshview").style.display  = t==="troubleshoots"?"block":"none";
     el("infview").style.display  = t==="otherinfo"?"block":"none";
@@ -3591,6 +3628,7 @@
       if(stage==="draft") bits.push("not sent yet");
       if((v.amends||[]).some(function(a){ return !a.sentAt; }) && stage!=="draft") bits.push('<span style="color:var(--pending);font-weight:600">extra items not sent yet</span>');
       var tf=pricesToFill(v); if(tf) bits.push('<span style="color:var(--pending);font-weight:600">'+tf+' price'+(tf===1?'':'s')+' to fill from invoice</span>');
+      if(v.phonePO && !(v.lines||[]).length) bits.push('<span style="color:var(--pending);font-weight:600">📱 PO taken on a phone'+(v.phoneBy?' by '+esc(v.phoneBy):'')+(v.forJob?' — '+esc(v.forJob):'')+' · add the items</span>');
       if(v.dupRef) bits.push('<span style="color:var(--pending);font-weight:600">same ref as another order \u2014 check which one '+esc(v.wholesaler)+' has</span>');
       if(iss.length) bits.push('<span style="color:var(--urgent);font-weight:600">'+esc(iss.slice(0,2).map(function(x){return x.text;}).join(" · "))+(iss.length>2?" …":"")+'</span>');
       if(v.wholesaler==="CEF"){ var ct=cefStageText(v); if(ct) bits.push('<span class="cefbit">'+esc(ct)+'</span>'); }
@@ -6960,8 +6998,8 @@
     if(!view) return;
     var items=notifItems(), lows=lowLevels(), tshs=openTroubleshoots(), vlow=lowVans();
     var dues=(dlv.state==="ok"||dlv.state==="stale") ? dlvAlerts() : [];
-    var ewait=engWaiting();
-    if(!items.length && !lows.length && !tshs.length && !vlow.length && !dues.length && !ewait.length){
+    var ewait=engWaiting(), rnew=reqNew();
+    if(!items.length && !lows.length && !tshs.length && !vlow.length && !dues.length && !ewait.length && !rnew.length){
       view.innerHTML='<div class="notifempty"><b>Nothing needs chasing.</b><br>Jobs appear here as their date comes within 3 days, and drop off once you mark them Actioned. Sortly folders show here when they run low, and Hypervolt / EVEC troubleshoots until you dismiss them.</div>';
       return;
     }
@@ -6997,8 +7035,15 @@
       '<div class="card-body"><span class="daychip'+(ewait.some(function(e){ return e.monthlyNow; })?' overdue':'')+'">Item ids needed</span>'+
       '<div class="title">'+ewait.length+' lock-up'+(ewait.length>1?'s':'')+' waiting for EV Ultra / CU item ids</div>'+
       '<div class="meta"><span class="m">'+ICON.box+ewait.map(function(e){ return esc(e.name); }).join(' · ')+'</span></div></div></div>' : "";
-    var jobHtml = items.length ? ((lows.length||tshs.length||vlow.length||dues.length||ewait.length)?'<div class="notifsec">Jobs due</div>':'')+items.map(notifCardHtml).join("") : "";
-    view.innerHTML=lowHtml+vanHtml+dueHtml+engHtml+tshHtml+jobHtml;
+    var jobHtml = items.length ? ((lows.length||tshs.length||vlow.length||dues.length||ewait.length||rnew.length)?'<div class="notifsec">Jobs due</div>':'')+items.map(notifCardHtml).join("") : "";
+    var reqHtml = rnew.length ? '<div class="notifsec">Materials requests</div><div class="card s-pending" data-reqnotif="1">'+
+      '<div class="card-body"><span class="daychip">'+rnew.length+' new</span>'+
+      '<div class="title">'+rnew.length+' materials request'+(rnew.length>1?'s':'')+' from engineers</div>'+
+      '<div class="meta"><span class="m">'+ICON.box+uniqStr(rnew.map(function(r){ return r.engineer; })).map(esc).join(' · ')+'</span></div></div></div>' : "";
+    view.innerHTML=reqHtml+lowHtml+vanHtml+dueHtml+engHtml+tshHtml+jobHtml;
+    Array.prototype.forEach.call(view.querySelectorAll("[data-reqnotif]"), function(c){
+      c.onclick=function(){ el("notifPanel").hidden=true; F("requests").st=""; fsave(); showTab("requests"); };
+    });
     Array.prototype.forEach.call(view.querySelectorAll("[data-engnotif]"), function(c){
       c.onclick=function(){ el("notifPanel").hidden=true; F("engineers").st="waiting"; fsave(); showTab("engineers"); };
     });
@@ -8626,6 +8671,233 @@
   var engRedrawT=null;
   function engSoftRedraw(){ clearTimeout(engRedrawT); engRedrawT=setTimeout(render, 350); }
 
+  /* =========================================================================
+     REQUESTS — engineers ask for materials from their own link (request.html#k=…).
+     Phone.gs keeps them in Drive next to the orders. Each card: New / Ordered / Done,
+     plus a note the engineer sees on their page. "Engineer links" makes each
+     engineer's personal link; making a new one stops the old one working.
+     ========================================================================= */
+  var reqS = { state:"", err:"", rev:"", reqs:[], links:[], busy:false, act:"", msg:"", bad:false,
+               showLinks:false, linkName:"", notes:{}, sure:"", copied:"" };
+  function reqNew(){ return reqS.reqs.filter(function(r){ return r.status==="new"; }); }
+  function uniqStr(a){ var o={}, out=[]; a.forEach(function(x){ if(x && !o[x]){ o[x]=1; out.push(x); } }); return out; }
+  function reqUrl(key){ return new URL("request.html#k="+key, location.href).href; }
+
+  function fetchReq(cb){
+    if(!cfg.apiUrl){ reqS.state="noapi"; if(cb) cb(); return; }
+    if(reqS.busy){ if(cb) cb(); return; }
+    reqS.busy=true;
+    jsonp(cfg.apiUrl, { action:"reqlist", since:reqS.rev||"" }, function(err, data){
+      reqS.busy=false;
+      if(err || !data) reqS.state = reqS.reqs.length ? "stale" : "error";
+      else if(!data.ok){ reqS.state = /unknown action/i.test(data.error||"") ? "olddeploy" : "apierror"; reqS.err = data.error||""; }
+      else if(data.same){ reqS.state="ok"; }
+      else { reqS.reqs=data.reqs||[]; reqS.links=data.links||[]; reqS.rev=String(data.rev||""); reqS.state="ok"; reqS.err=""; }
+      render();
+      if(cb) cb();
+    }, 30000);
+  }
+  function reqDo(fields, okMsg, after){
+    if(reqS.act) return;
+    reqS.act=fields.action; reqS.msg=""; render();
+    engPost(fields).then(function(d){
+      reqS.act="";
+      reqS.bad=!d.ok;
+      reqS.msg = d.ok ? (okMsg ? (typeof okMsg==="function" ? okMsg(d) : okMsg) : "") : (d.error || "That didn’t save.");
+      if(d.ok && after) after(d);
+      reqS.rev=""; fetchReq();
+      render();
+    });
+  }
+
+  function reqToday(){ var d=new Date(); return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function reqAt(s){ var d=new Date(s); if(isNaN(d)) return ""; var t=reqToday(), k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+    return (k===t ? "Today" : d.toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short" }))+" "+d.toLocaleTimeString("en-GB",{ hour:"2-digit", minute:"2-digit" }); }
+  function reqNeedTxt(s){ if(!s) return ""; var d=new Date(s+"T12:00:00"); if(isNaN(d)) return s;
+    var t=reqToday(); if(s===t) return "Today"; var tm=new Date(); tm.setDate(tm.getDate()+1);
+    if(s===tm.getFullYear()+"-"+String(tm.getMonth()+1).padStart(2,"0")+"-"+String(tm.getDate()).padStart(2,"0")) return "Tomorrow";
+    return d.toLocaleDateString("en-GB",{ weekday:"short", day:"numeric", month:"short" }); }
+
+  function reqSpecs(list){
+    return [
+      { key:"q", type:"search", placeholder:"Search item, job, notes…" },
+      { key:"st", label:"Show", options:[{v:"",t:"Open (new + ordered)"},{v:"new",t:"New"},{v:"ordered",t:"Ordered"},{v:"done",t:"Done"},{v:"all",t:"Everything"}] },
+      { key:"eng", label:"Engineer", options:optList(uniq(list, function(r){ return r.engineer; }), "All engineers") },
+      { key:"when", label:"Sent", options:[{v:"",t:"Any time"},{v:"today",t:"Today"},{v:"7",t:"Last 7 days"},{v:"30",t:"Last 30 days"}] },
+      { key:"need", label:"Needed", options:[{v:"",t:"Any"},{v:"late",t:"Today or overdue"},{v:"has",t:"Has a date"},{v:"collect",t:"Collecting from a branch"},{v:"deliver",t:"Deliver to them"}] },
+      { key:"sort", label:"Sort", options:[{v:"",t:"Newest first"},{v:"old",t:"Oldest first"},{v:"need",t:"Needed soonest"},{v:"eng",t:"Engineer A–Z"}] }
+    ];
+  }
+  function reqPass(r){
+    var st=fv("requests","st",""), q=fv("requests","q","").toLowerCase(), eng=fv("requests","eng",""), wh=fv("requests","when",""), nd=fv("requests","need","");
+    if(st==="" && r.status==="done") return false;
+    if(st && st!=="all" && r.status!==st) return false;
+    if(eng && r.engineer!==eng) return false;
+    if(wh==="today" && reqAt(r.at).indexOf("Today")!==0) return false;
+    if(wh && wh!=="today" && (Date.now()-new Date(r.at).getTime()) > Number(wh)*864e5) return false;
+    if(nd==="late" && !(r.needBy && r.needBy<=reqToday() && r.status!=="done")) return false;
+    if(nd==="has" && !r.needBy) return false;
+    if(nd==="collect" && !/collect/i.test(r.how||"")) return false;
+    if(nd==="deliver" && !/deliver/i.test(r.how||"")) return false;
+    if(q){
+      var hay=[r.engineer, r.job, r.notes, r.note, r.how].concat((r.items||[]).map(function(i){ return i.name; })).join(" ").toLowerCase();
+      if(hay.indexOf(q)<0) return false;
+    }
+    return true;
+  }
+
+  function reqCardHtml(r){
+    var id=esc(r.id), late = r.needBy && r.needBy<=reqToday() && r.status!=="done";
+    var noteVal = reqS.notes[r.id]!=null ? reqS.notes[r.id] : (r.note||"");
+    var last=(r.log||[]).filter(function(l){ return l.st===r.status && l.by && l.by!==r.engineer; }).slice(-1)[0];
+    var h='<div class="vancard reqcard s-'+esc(r.status)+'">'+
+      '<div class="vanhead"><div class="avatar" style="background:'+colorFor(r.engineer)+'">'+esc(initials(r.engineer))+'</div>'+
+      '<div class="vanname" title="'+esc(r.engineer)+'">'+esc(r.engineer)+'</div>'+
+      (r.status==="new"?'<span class="vanneed dlvsoon">New</span>':r.status==="ordered"?'<span class="vanneed ok">Ordered</span>':'<span class="vanneed off">Done</span>')+'</div>';
+    if(r.job) h+='<div class="reqjob">'+esc(r.job)+'</div>';
+    h+='<ul class="reqitems">'+(r.items||[]).map(function(i){ return '<li><b>'+esc(i.qty||"")+'</b><span>'+esc(i.name)+'</span></li>'; }).join("")+'</ul>';
+    if(r.notes) h+='<div class="reqnotes">'+esc(r.notes)+'</div>';
+    h+='<div class="englines">'+
+      engLine("Sent", reqAt(r.at))+
+      (r.needBy?'<div class="engline"><span>Needed by</span><b class="reqdue'+(late?" late":"")+'">'+esc(reqNeedTxt(r.needBy))+(late&&r.needBy<reqToday()?" — overdue":"")+'</b></div>':'')+
+      (r.how?engLine("Getting it", r.how):'')+
+      (last?engLine(r.status==="ordered"?"Ordered by":"Done by", (last.by||"")+" · "+reqAt(last.at)):'')+'</div>';
+    h+='<div class="reqnote"><input id="reqnote_'+id+'" data-rnote="'+id+'" value="'+esc(noteVal)+'" placeholder="Note for '+esc(String(r.engineer).split(" ")[0])+' (they see it on their page)">'+
+      (reqS.notes[r.id]!=null && reqS.notes[r.id]!==(r.note||"") ? '<button class="ghost" data-ract="note" data-rid="'+id+'">Save</button>' : '')+'</div>';
+    h+='<div class="engacts"><span class="reqst">'+["new","ordered","done"].map(function(st){
+        return '<button class="st-'+st+(r.status===st?" on":"")+'" data-ract="st" data-rst="'+st+'" data-rid="'+id+'">'+(st==="new"?"New":st==="ordered"?"Ordered":"Done")+'</button>'; }).join("")+'</span>'+
+      '<button class="ghost engleft" data-ract="del" data-rid="'+id+'">'+(reqS.sure===r.id?"Sure? Click again":"Delete")+'</button></div>';
+    return h+'</div>';
+  }
+
+  function reqLinksHtml(){
+    if(!reqS.showLinks) return "";
+    var names = engS.rows.filter(function(e){ return e.active; }).map(function(e){ return e.name; }).sort();
+    var have={}; reqS.links.forEach(function(l){ have[canon(l.name)]=l; });
+    var without = names.filter(function(n){ return !have[canon(n)]; });
+    var rows = reqS.links.slice().sort(function(a,b){ return a.name.localeCompare(b.name); }).map(function(l){
+      var n=esc(l.name);
+      return '<tr><td class="n">'+n+'</td><td class="u">'+(l.used?'last used '+esc(reqAt(l.used)):'not used yet')+'</td><td class="b">'+
+        '<button class="ghost" data-ract="copy" data-rkey="'+esc(l.key)+'">'+(reqS.copied===l.key?"Copied ✓":"Copy link")+'</button>'+
+        '<button class="ghost" data-ract="fresh" data-rname="'+n+'" title="Use if the link was shared with someone it shouldn’t be">'+(reqS.sure==="fresh|"+l.name?"Sure? Old link stops":"New link")+'</button>'+
+        '<button class="ghost engleft" data-ract="off" data-rname="'+n+'">'+(reqS.sure==="off|"+l.name?"Sure? Click again":"Turn off")+'</button></td></tr>';
+    }).join("");
+    return '<div class="reqlinks"><div class="engformh">Engineer links <span>— each engineer gets their own. Send it to them (WhatsApp / Connecteam chat); they can add it to their home screen.</span></div>'+
+      (rows ? '<table>'+rows+'</table>' : '<div class="engwhat">No links yet.</div>')+
+      '<div class="reqadd"><input id="reqLinkName" list="reqEngList" data-rlname="1" value="'+esc(reqS.linkName)+'" placeholder="Engineer’s name" autocomplete="off">'+
+      '<datalist id="reqEngList">'+without.map(function(n){ return '<option value="'+esc(n)+'">'; }).join("")+'</datalist>'+
+      '<button class="primary" data-ract="make">Make link</button>'+
+      (without.length?'<button class="ghost" data-ract="makeall" title="'+esc(without.join(", "))+'">Make links for everyone without one ('+without.length+')</button>':'')+
+      '<button class="ghost" data-ract="closelinks">Close</button></div>'+
+      '<div class="engwhat">Anyone with an engineer’s link can send requests in their name, and nothing else — it doesn’t open the board. If a link gets passed around, press New link and send them the new one.</div></div>';
+  }
+
+  function renderRequests(){
+    var view=el("reqview"); if(!view) return;
+    function empty(m){ view.innerHTML='<div class="stockempty">'+m+'</div>'; wireReq(view); }
+    if(!cfg.apiUrl) return empty('<b>Requests needs the live connection.</b><br>Set the Live API URL in Settings.');
+    if(reqS.state==="olddeploy") return empty('<b>The live Apps Script doesn’t have Phone.gs yet.</b><br>Add it as a new script file below Code.gs and Orders.gs, add its hook line to handle_, run <code>setupPhone</code> once, then Deploy → Manage deployments → pencil → New version → Deploy.');
+    if(!reqS.reqs.length && reqS.state!=="ok" && !reqS.links.length){
+      if(!reqS.state || reqS.busy) return empty('<b>Loading requests…</b>');
+      if(reqS.state==="apierror") return empty('<b>Couldn’t load the requests.</b><br>'+esc(reqS.err)+'<br><br><button class="ghost" data-ract="reload">Try again</button>');
+      return empty('<b>Couldn’t reach the Apps Script.</b><br>Check the Live API URL in Settings.<br><br><button class="ghost" data-ract="reload">Try again</button>');
+    }
+    var all=reqS.reqs, nNew=reqNew().length, nOrd=all.filter(function(r){ return r.status==="ordered"; }).length;
+    var nLate=all.filter(function(r){ return r.needBy && r.needBy<=reqToday() && r.status!=="done"; }).length;
+    var head='<div class="lvlhead'+(nNew?" haslow":"")+'">'+
+      '<span class="lvlsum">'+nNew+' new, '+nOrd+' ordered</span>'+
+      (nLate?'<span class="lvlwarn">'+nLate+' needed today or overdue</span>':'')+
+      (reqS.state==="stale"?'<span class="lvlwarn">Last refresh failed — showing the previous list</span>':'')+
+      '<span class="lvlbtns"><button class="ghost" data-ract="links">Engineer links ('+reqS.links.length+')</button></span></div>';
+    var msg = reqS.msg ? '<div class="engmsg'+(reqS.bad?" bad":"")+'">'+esc(reqS.msg)+'<button class="engx" data-ract="dismiss" title="Hide">×</button></div>' : '';
+    var vis=all.filter(reqPass), srt=fv("requests","sort","");
+    vis.sort(function(a,b){
+      if(srt==="old") return String(a.at).localeCompare(String(b.at));
+      if(srt==="need") return String(a.needBy||"9999").localeCompare(String(b.needBy||"9999")) || String(a.at).localeCompare(String(b.at));
+      if(srt==="eng") return String(a.engineer).localeCompare(String(b.engineer)) || String(b.at).localeCompare(String(a.at));
+      return String(b.at).localeCompare(String(a.at));
+    });
+    var st=fv("requests","st",""), total = st==="" ? all.filter(function(r){ return r.status!=="done"; }).length : all.length;
+    var bar=fbarHtml("requests", reqSpecs(all), vis.length, total, true);
+    var none = !all.length ? '<div class="stockempty"><b>No requests yet.</b><br>Make each engineer a link with <b>Engineer links</b> and send it to them. What they send lands here.</div>'
+             : (vis.length ? '' : (st==="" && !fbarDirty("requests", reqSpecs(all)) ? '<div class="stockempty"><b>Nothing open.</b><br>Everything is marked Done — choose <b>Everything</b> under Show to see them.</div>' : noMatch("requests")));
+    view.innerHTML=head+msg+reqLinksHtml()+bar+(vis.length ? '<div class="vangrid">'+vis.map(reqCardHtml).join("")+'</div>' : none);
+    wireFbar(view, "requests");
+    wireReq(view);
+  }
+
+  function wireReq(view){
+    Array.prototype.forEach.call(view.querySelectorAll("[data-rnote]"), function(inp){
+      var id=inp.getAttribute("data-rnote");
+      inp.oninput=function(){ reqS.notes[id]=inp.value; clearTimeout(reqNoteT); reqNoteT=setTimeout(render, 500); };
+      inp.onkeydown=function(ev){ if(ev.key==="Enter"){ ev.preventDefault(); reqSaveNote(id); } };
+    });
+    var ln=view.querySelector("[data-rlname]");
+    if(ln) ln.oninput=function(){ reqS.linkName=ln.value; };
+    view.onclick=function(ev){
+      var b=ev.target.closest("[data-ract]"); if(!b || b.disabled) return;
+      var a=b.getAttribute("data-ract"), id=b.getAttribute("data-rid"), nm=b.getAttribute("data-rname");
+      if(a!=="del" && a!=="fresh" && a!=="off") reqS.sure="";
+      if(a==="reload"){ reqS.state=""; reqS.rev=""; fetchReq(); render(); return; }
+      if(a==="dismiss"){ reqS.msg=""; render(); return; }
+      if(a==="links"){ reqS.showLinks=!reqS.showLinks; if(reqS.showLinks && !engS.rows.length) fetchEng(); render(); return; }
+      if(a==="closelinks"){ reqS.showLinks=false; render(); return; }
+      if(a==="copy"){
+        var url=reqUrl(b.getAttribute("data-rkey")), done=function(){ reqS.copied=b.getAttribute("data-rkey"); render(); setTimeout(function(){ reqS.copied=""; render(); }, 1800); };
+        if(navigator.clipboard) navigator.clipboard.writeText(url).then(done, function(){ prompt("Copy this link:", url); }); else prompt("Copy this link:", url);
+        return;
+      }
+      if(a==="make"){
+        var n=(reqS.linkName||"").trim(); if(!n){ reqS.bad=true; reqS.msg="Type the engineer’s name first."; render(); return; }
+        reqDo({ action:"reqlink", name:n }, function(d){ return (d.nochange?d.name+" already has a link — ":"Link made for "+d.name+" — ")+"press Copy link next to their name and send it to them."; }, function(){ reqS.linkName=""; });
+        return;
+      }
+      if(a==="makeall"){
+        var have={}; reqS.links.forEach(function(l){ have[canon(l.name)]=1; });
+        var todo=engS.rows.filter(function(e){ return e.active && !have[canon(e.name)]; }).map(function(e){ return e.name; });
+        if(!todo.length || reqS.act) return;
+        reqS.act="makeall"; reqS.msg="Making "+todo.length+" links…"; reqS.bad=false; render();
+        (function next(i){
+          if(i>=todo.length){ reqS.act=""; reqS.msg="Made "+todo.length+" links. Copy each one and send it to that engineer."; reqS.rev=""; fetchReq(); render(); return; }
+          engPost({ action:"reqlink", name:todo[i] }).then(function(d){ if(!d.ok){ reqS.act=""; reqS.bad=true; reqS.msg="Stopped at "+todo[i]+": "+(d.error||"didn’t save"); reqS.rev=""; fetchReq(); render(); return; } next(i+1); });
+        })(0);
+        return;
+      }
+      if(a==="fresh"||a==="off"){
+        if(reqS.sure!==a+"|"+nm){ reqS.sure=a+"|"+nm; render(); return; }
+        reqS.sure="";
+        if(a==="fresh") reqDo({ action:"reqlink", name:nm, fresh:"1" }, "New link made for "+nm+" — their old one has stopped working. Copy the new one and send it to them.");
+        else reqDo({ action:"reqlinkoff", name:nm }, nm+"’s link has been turned off.");
+        return;
+      }
+      if(!id) return;
+      var r=reqS.reqs.filter(function(x){ return x.id===id; })[0]; if(!r) return;
+      if(a==="st"){
+        var to=b.getAttribute("data-rst"); if(to===r.status) return;
+        var was=r.status; r.status=to; render();                          // show it straight away; put back if it fails
+        engPost({ action:"reqset", id:id, status:to, by:cfg.userName||"" }).then(function(d){
+          if(!d.ok){ r.status=was; reqS.bad=true; reqS.msg=d.error||"That didn’t save."; }
+          reqS.rev=""; fetchReq(); render();
+        });
+        return;
+      }
+      if(a==="note"){ reqSaveNote(id); return; }
+      if(a==="del"){
+        if(reqS.sure!==id){ reqS.sure=id; render(); return; }
+        reqS.sure=""; reqDo({ action:"reqdel", id:id }, "Request deleted.");
+      }
+    };
+  }
+  var reqNoteT=null;
+  function reqSaveNote(id){
+    var v=reqS.notes[id]; if(v==null) return;
+    engPost({ action:"reqset", id:id, note:v, by:cfg.userName||"" }).then(function(d){
+      if(d.ok){ delete reqS.notes[id]; reqS.reqs.forEach(function(r){ if(r.id===id) r.note=v; }); }
+      else { reqS.bad=true; reqS.msg=d.error||"The note didn’t save."; }
+      reqS.rev=""; fetchReq(); render();
+    });
+  }
+
   function loop(){
     if(timer) clearInterval(timer);
     if(!cfg.url && !cfg.errUrl && !cfg.stockUrl && !cfg.flowUrl && !cfg.sortlyUrl && !cfg.qtyUrl && !cfg.apiUrl) return;
@@ -8639,6 +8911,7 @@
   el("tabLevels").onclick=function(){ showTab("levels"); };
   el("tabVans").onclick=function(){ showTab("vans"); };
   el("tabDeliveries").onclick=function(){ showTab("deliveries"); if(!dlv.state || dlv.state==="error" || dlv.state==="timeout") fetchDlv(); };
+  el("tabRequests").onclick=function(){ showTab("requests"); fetchReq(); };
   el("tabEngineers").onclick=function(){ showTab("engineers"); if(!engS.state || engS.state==="error") fetchEng(); };
   el("tabErrors").onclick=function(){ showTab("errors"); };
   el("tabOtherInfo").onclick=function(){ showTab("otherinfo"); };

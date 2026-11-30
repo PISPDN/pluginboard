@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>PO numbers · Plug In</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#333333">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="PO numbers">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+  :root{
+    --charcoal:#333333; --green:#006837; --fern:#009245; --sulphur:#C1FF1D;
+    --bg:#F2F4F2; --panel:#FFFFFF; --ink:#222222; --muted:#5C635E; --line:#DFE3E0;
+    --amber:#E8912B; --red:#D8382F;
+    --font:"Poppins",Calibri,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1C1C1C; --panel:#262626; --ink:#ECEEEC; --muted:#A0A6A2; --line:#363836; --green:#78D23D; color-scheme: dark; }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); -webkit-text-size-adjust:100%; }
+  body{ padding-bottom:env(safe-area-inset-bottom,0px); }
+  button,input{ font:inherit; }
+  :focus-visible{ outline:3px solid var(--fern); outline-offset:2px; }
+
+  header{ background:var(--charcoal); color:#fff; padding:calc(14px + env(safe-area-inset-top,0px)) 18px 0; position:sticky; top:0; z-index:5; }
+  .top{ display:flex; align-items:center; justify-content:space-between; gap:12px; }
+  h1{ font-size:17px; font-weight:600; margin:0; letter-spacing:.01em; }
+  .refresh{ background:none; border:1px solid rgba(255,255,255,.25); color:#fff; border-radius:8px; padding:6px 10px; font-size:13px; }
+  .whs{ display:flex; gap:6px; overflow-x:auto; padding:14px 0 12px; scrollbar-width:none; }
+  .whs::-webkit-scrollbar{ display:none; }
+  .wh{ flex:0 0 auto; border:0; border-radius:999px; padding:9px 16px; font-weight:600; font-size:15px;
+       background:rgba(255,255,255,.1); color:#fff; }
+  .wh[aria-pressed="true"]{ background:var(--sulphur); color:#222; }
+
+  main{ max-width:520px; margin:0 auto; padding:18px 16px 40px; }
+  .po{ background:var(--charcoal); color:#fff; border-radius:16px; padding:20px 20px 18px; }
+  .po .lbl{ font-size:13px; color:#C9CEC9; margin:0 0 6px; }
+  .num{ display:block; width:100%; text-align:left; background:none; border:0; color:#fff; padding:0; cursor:pointer;
+        font-variant-numeric:tabular-nums; line-height:1; }
+  .num .pre{ font-size:22px; font-weight:500; color:#C9CEC9; letter-spacing:.02em; }
+  .num .dig{ font-size:64px; font-weight:700; letter-spacing:.02em; color:var(--sulphur); }
+  .po .for{ margin:12px 0 0; font-size:15px; }
+  .po .when{ margin:4px 0 0; font-size:13px; color:#C9CEC9; }
+  .copied{ display:inline-block; margin-left:8px; font-size:13px; color:var(--sulphur); }
+  .none{ font-size:16px; color:#C9CEC9; margin:6px 0 0; }
+
+  .take{ margin-top:14px; width:100%; border:0; border-radius:14px; padding:16px; background:var(--green); color:#fff;
+         font-size:17px; font-weight:600; }
+  @media (prefers-color-scheme: dark){ .take{ color:#14240a; } }
+  .take small{ display:block; font-weight:500; font-size:13px; opacity:.85; margin-top:2px; }
+  .take:disabled{ opacity:.6; }
+
+  .sheet{ margin-top:14px; background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .sheet label{ display:block; font-size:14px; font-weight:600; margin-bottom:6px; }
+  .sheet input{ width:100%; border:1px solid var(--line); border-radius:10px; padding:12px; font-size:16px; background:var(--bg); color:var(--ink); }
+  .row{ display:flex; gap:8px; margin-top:12px; }
+  .row button{ flex:1; border-radius:10px; padding:13px; font-weight:600; font-size:15px; }
+  .go{ background:var(--green); color:#fff; border:0; }
+  @media (prefers-color-scheme: dark){ .go{ color:#14240a; } }
+  .cancel{ background:none; border:1px solid var(--line); color:var(--ink); }
+  .hint{ font-size:13px; color:var(--muted); margin:8px 0 0; }
+
+  .taken{ margin-top:14px; border:2px solid var(--green); border-radius:14px; padding:14px 16px; background:var(--panel); }
+  .taken p{ margin:0; font-size:15px; }
+  .taken .undo{ margin-top:10px; background:none; border:0; padding:0; color:var(--muted); text-decoration:underline; font-size:14px; }
+
+  h2{ font-size:14px; font-weight:600; color:var(--muted); margin:26px 0 8px; }
+  ul.recent{ list-style:none; margin:0; padding:0; background:var(--panel); border:1px solid var(--line); border-radius:12px; }
+  ul.recent li{ display:flex; justify-content:space-between; gap:12px; padding:12px 14px; border-top:1px solid var(--line); }
+  ul.recent li:first-child{ border-top:0; }
+  ul.recent b{ font-variant-numeric:tabular-nums; font-weight:600; white-space:nowrap; }
+  ul.recent span{ color:var(--muted); font-size:14px; text-align:right; overflow:hidden; text-overflow:ellipsis; }
+
+  .msg{ margin:14px 0 0; padding:12px 14px; border-radius:10px; font-size:14px; background:var(--panel); border:1px solid var(--line); }
+  .msg.bad{ border-color:var(--red); color:var(--red); }
+  .stamp{ font-size:12px; color:var(--muted); margin-top:22px; text-align:center; }
+
+  .signin{ max-width:420px; margin:12vh auto 0; padding:0 18px; }
+  .signin h2{ color:var(--ink); font-size:20px; margin:0 0 6px; }
+  .signin p{ color:var(--muted); font-size:14px; margin:0 0 16px; }
+  .signin input{ width:100%; border:1px solid var(--line); border-radius:10px; padding:14px; font-size:16px; background:var(--panel); color:var(--ink); }
+  .signin button{ margin-top:12px; width:100%; border:0; border-radius:10px; padding:14px; background:var(--green); color:#fff; font-weight:600; font-size:16px; }
+  @media (prefers-reduced-motion: no-preference){ .flash{ animation:flash .6s ease-out; } @keyframes flash{ from{ background:#4a5a2a; } to{ background:var(--charcoal); } } }
+</style>
+</head>
+<body>
+<div id="app"></div>
+<script>
+(function(){
+  var API = (window.PIB_CONFIG && window.PIB_CONFIG.apiUrl) || "";
+  var token = ""; try{ token = localStorage.getItem("pib_token") || ""; }catch(e){}
+  var who = ""; try{ who = localStorage.getItem("po_who") || ""; }catch(e){}
+  var sel = ""; try{ sel = localStorage.getItem("po_wh") || "CEF"; }catch(e){ sel = "CEF"; }
+  var data = null, err = "", busy = false, asking = false, taken = null, copied = "", note = "", nonce = "";
+  var app = document.getElementById("app");
+
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function post(fields){
+    var body = new URLSearchParams();
+    Object.keys(fields).forEach(function(k){ body.set(k, fields[k]==null?"":fields[k]); });
+    if(token) body.set("token", token);
+    return fetch(API, { method:"POST", body:body, cache:"no-store", credentials:"omit" })
+      .then(function(r){ return r.json(); })
+      .catch(function(){ return { ok:false, error:"No answer from the board. Check your signal and try again." }; })
+      .then(function(d){ if(d && d.ok===false && d.auth===true){ token=""; try{ localStorage.removeItem("pib_token"); }catch(e){} } return d; });
+  }
+  function load(){
+    if(busy) return; busy = true; render();
+    post({ action:"polatest" }).then(function(d){
+      busy = false;
+      if(d.ok){ data = d; err = ""; }
+      else if(/unknown/i.test(d.error||"")) err = "The board doesn’t have the PO page set up yet (Phone.gs).";
+      else if(!d.auth) err = d.error || "Couldn’t load the PO numbers.";
+      render();
+    });
+  }
+  function current(){ return data ? data.wholesalers.filter(function(w){ return w.w===sel; })[0] : null; }
+  function split(ref){ var m = String(ref).match(/^(.*?)(\d+)$/); return m ? [m[1], m[2]] : ["", ref]; }
+  function when(o){
+    var s = o.createdAt || o.date; if(!s) return "";
+    var d = new Date(s); if(isNaN(d)) return o.date || "";
+    var today = new Date(), y = new Date(Date.now()-864e5);
+    var day = d.toDateString()===today.toDateString() ? "Today" : d.toDateString()===y.toDateString() ? "Yesterday"
+            : d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+    return day + (o.createdAt ? " at " + d.toLocaleTimeString("en-GB", { hour:"2-digit", minute:"2-digit" }) : "");
+  }
+  function copy(ref){
+    var done = function(){ copied = ref; render(); setTimeout(function(){ copied=""; render(); }, 1800); };
+    if(navigator.clipboard) navigator.clipboard.writeText(ref).then(done, done); else done();
+  }
+
+  function signinHtml(){
+    return '<div class="signin"><h2>PO numbers</h2><p>Sign in with the board password. Once you’re in, this phone stays signed in for 30 days.</p>'+
+      '<form id="sf"><input type="password" id="pw" autocomplete="current-password" placeholder="Board password" aria-label="Board password">'+
+      '<button type="submit">Sign in</button></form>'+(err?'<div class="msg bad">'+esc(err)+'</div>':'')+'</div>';
+  }
+  function render(){
+    if(!API){ app.innerHTML='<div class="signin"><h2>PO numbers</h2><div class="msg bad">config.js is missing next to this page, so it doesn’t know where the board is.</div></div>'; return; }
+    if(!token){ app.innerHTML = signinHtml(); wireSignin(); return; }
+    var w = current(), names = data ? data.wholesalers.map(function(x){ return x.w; }) : ["CEF","TED","TanSales"];
+    var h = '<header><div class="top"><h1>PO numbers</h1><button class="refresh" id="rf">'+(busy?"Loading…":"Refresh")+'</button></div>'+
+      '<nav class="whs" aria-label="Wholesaler">'+names.map(function(n){ return '<button class="wh" data-w="'+esc(n)+'" aria-pressed="'+(n===sel)+'">'+esc(n)+'</button>'; }).join("")+'</nav></header><main>';
+    if(err) h += '<div class="msg bad">'+esc(err)+'</div>';
+    if(!w){ app.innerHTML = h + (busy||!data ? '<p class="hint">Loading…</p>' : '') + '</main>'; wire(); return; }
+    var L = w.latest, mine = !!(taken && L && taken.number===L.number);
+    h += '<section class="po'+(mine?" flash":"")+'"><p class="lbl">'+(mine?"You just took":"Latest "+esc(sel)+" PO")+'</p>';
+    if(L){
+      var p = split(L.number);
+      h += '<button class="num" data-copy="'+esc(L.number)+'" aria-label="Copy '+esc(L.number)+'"><span class="pre">'+esc(p[0])+'</span><span class="dig">'+esc(p[1])+'</span></button>'+
+        (copied===L.number?'<span class="copied">Copied</span>':'')+
+        '<p class="for">'+(L.forJob?esc(L.forJob):'<span style="color:#C9CEC9">Nothing noted for this one</span>')+'</p>'+
+        '<p class="when">'+esc(when(L))+(L.phone?' · taken on a phone'+(L.by?' by '+esc(L.by):''):'')+(L.items?' · '+L.items+' item'+(L.items===1?'':'s')+' on it':'')+'</p>';
+    } else h += '<p class="none">No '+esc(sel)+' POs yet.</p>';
+    h += '</section>';
+
+    if(taken && taken.w===sel){
+      h += '<div class="taken"><p><b>'+esc(taken.number)+'</b> is yours — read it out to '+esc(sel)+'. It’s on the board under Orders with no items yet; add what they collect when you’re back on the laptop.</p>'+
+           '<button class="undo" id="undo">Didn’t give it out? Hand it back</button></div>';
+    } else if(asking){
+      h += '<div class="sheet"><label for="fj">Who’s collecting, or what’s it for?</label>'+
+        '<input id="fj" value="'+esc(note)+'" placeholder="e.g. Lewis — Smith job, Croydon" autocomplete="off">'+
+        '<label for="by" style="margin-top:12px">Your name</label><input id="by" value="'+esc(who)+'" placeholder="So the board shows who took it" autocomplete="name">'+
+        '<div class="row"><button class="cancel" id="nx">Cancel</button><button class="go" id="ok"'+(busy?" disabled":"")+'>Take '+esc(w.next)+'</button></div>'+
+        '<p class="hint">If someone on a laptop takes it at the same moment, you’ll get the next one — the number on screen after you tap is the one to give out.</p></div>';
+    } else {
+      h += '<button class="take" id="tk">Take the next PO<small>'+esc(w.next)+' · saved straight away so nobody else can use it</small></button>';
+    }
+    if(w.recent && w.recent.length){
+      h += '<h2>Before that</h2><ul class="recent">'+w.recent.map(function(o){
+        return '<li><b data-copy="'+esc(o.number)+'">'+esc(o.number)+(copied===o.number?' <span class="copied">Copied</span>':'')+'</b><span>'+esc(o.forJob || when(o))+'</span></li>';
+      }).join("")+'</ul>';
+    }
+    if(data) h += '<p class="stamp">Updated '+esc(new Date(data.at).toLocaleTimeString("en-GB",{hour:"2-digit",minute:"2-digit"}))+' · tap a number to copy it</p>';
+    app.innerHTML = h + '</main>';
+    wire();
+  }
+  function wireSignin(){
+    var f = document.getElementById("sf"), pw = document.getElementById("pw");
+    if(pw) pw.focus();
+    f.onsubmit = function(ev){
+      ev.preventDefault();
+      var b = f.querySelector("button"); b.disabled = true; b.textContent = "Signing in…";
+      post({ action:"login", password:pw.value }).then(function(d){
+        if(d.ok && d.token){ token = d.token; try{ localStorage.setItem("pib_token", token); }catch(e){} err=""; render(); load(); }
+        else { err = d.error || "Couldn’t sign in."; render(); }
+      });
+    };
+  }
+  function wire(){
+    var q = function(id){ return document.getElementById(id); };
+    Array.prototype.forEach.call(document.querySelectorAll("[data-w]"), function(b){
+      b.onclick = function(){ sel = b.getAttribute("data-w"); try{ localStorage.setItem("po_wh", sel); }catch(e){} asking=false; if(taken&&taken.w!==sel) taken=null; render(); };
+    });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-copy]"), function(b){ b.onclick = function(){ copy(b.getAttribute("data-copy")); }; });
+    if(q("rf")) q("rf").onclick = load;
+    if(q("tk")) q("tk").onclick = function(){ asking = true; taken = null; nonce = Date.now()+"_"+Math.random().toString(36).slice(2); render(); var f=q("fj"); if(f) f.focus(); };
+    if(q("nx")) q("nx").onclick = function(){ asking = false; render(); };
+    if(q("fj")) q("fj").oninput = function(){ note = this.value; };
+    if(q("by")) q("by").oninput = function(){ who = this.value; try{ localStorage.setItem("po_who", who); }catch(e){} };
+    if(q("ok")) q("ok").onclick = function(){
+      if(busy) return; busy = true; render();
+      post({ action:"poreserve", w:sel, forJob:note.trim(), by:who.trim(), nonce:nonce }).then(function(d){
+        busy = false;
+        if(d.ok){ taken = { w:sel, id:d.order.id, number:d.order.number }; asking = false; note = ""; err = ""; busy=false; load(); }
+        else { err = d.error || "Couldn’t take a PO — try again."; render(); }
+      });
+    };
+    if(q("undo")) q("undo").onclick = function(){
+      if(!taken || busy) return;
+      if(!confirm("Hand back "+taken.number+"? Only do this if you didn’t read it out to anyone.")) return;
+      busy = true; render();
+      post({ action:"pocancel", id:taken.id }).then(function(d){
+        busy = false;
+        if(d.ok){ taken = null; err = ""; load(); } else { err = d.error || "Couldn’t hand it back."; render(); }
+      });
+    };
+  }
+  document.addEventListener("visibilitychange", function(){ if(!document.hidden && token) load(); });
+  render(); if(token) load();
+})();
+</script>
+</body>
+</html>

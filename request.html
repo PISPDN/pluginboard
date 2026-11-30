@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<title>Materials request · Plug In</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#006837">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Materials">
+<meta name="referrer" content="no-referrer">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+<script src="config.js"></script>
+<style>
+  :root{
+    --charcoal:#333333; --green:#006837; --fern:#009245; --lime:#81E044; --sulphur:#C1FF1D;
+    --bg:#F2F4F2; --panel:#FFFFFF; --ink:#222222; --muted:#5C635E; --line:#DFE3E0;
+    --amber:#B86A10; --amber-soft:#FDF3E6; --ok-soft:#E7F6EC; --red:#D8382F;
+    --font:"Poppins",Calibri,"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{ --bg:#1C1C1C; --panel:#262626; --ink:#ECEEEC; --muted:#A0A6A2; --line:#363836; --green:#78D23D; --fern:#81E044;
+           --amber:#E8A54B; --amber-soft:#2A2213; --ok-soft:#223018; color-scheme: dark; }
+  }
+  *{ box-sizing:border-box; }
+  html,body{ margin:0; background:var(--bg); color:var(--ink); font-family:var(--font); -webkit-text-size-adjust:100%; }
+  body{ padding-bottom:env(safe-area-inset-bottom,0px); }
+  button,input,textarea{ font:inherit; color:inherit; }
+  :focus-visible{ outline:3px solid var(--fern); outline-offset:2px; }
+
+  header{ background:#006837; color:#fff; padding:calc(18px + env(safe-area-inset-top,0px)) 18px 18px; }
+  header h1{ margin:0; font-size:22px; font-weight:600; line-height:1.2; }
+  header p{ margin:4px 0 0; font-size:14px; opacity:.85; }
+
+  main{ max-width:560px; margin:0 auto; padding:18px 16px 48px; }
+  fieldset{ border:0; margin:0 0 22px; padding:0; }
+  legend, .lab{ font-size:15px; font-weight:600; margin:0 0 8px; padding:0; display:block; }
+  .opt{ font-weight:400; color:var(--muted); font-size:13px; }
+  input[type=text], input[type=date], textarea{ width:100%; border:1px solid var(--line); border-radius:10px; padding:12px; font-size:16px; background:var(--panel); }
+  textarea{ min-height:84px; resize:vertical; }
+
+  .chips{ display:flex; flex-wrap:wrap; gap:8px; }
+  .chip{ border:1px solid var(--line); background:var(--panel); border-radius:999px; padding:10px 16px; font-size:15px; }
+  .chip[aria-pressed="true"]{ background:var(--charcoal); color:#fff; border-color:var(--charcoal); }
+  @media (prefers-color-scheme: dark){ .chip[aria-pressed="true"]{ background:var(--sulphur); color:#222; border-color:var(--sulphur); } }
+  .pickdate{ margin-top:8px; }
+
+  .items{ display:flex; flex-direction:column; gap:8px; }
+  .item{ display:grid; grid-template-columns:1fr 104px 32px; gap:8px; align-items:center; }
+  .qty{ display:flex; border:1px solid var(--line); border-radius:10px; background:var(--panel); overflow:hidden; }
+  .qty button{ width:34px; border:0; background:none; font-size:20px; line-height:1; color:var(--muted); }
+  .qty input{ width:100%; min-width:0; border:0; text-align:center; font-size:16px; padding:12px 0; background:none; }
+  .rm{ border:0; background:none; color:var(--muted); font-size:22px; height:44px; }
+  .add{ margin-top:10px; border:1px dashed var(--muted); background:none; border-radius:10px; padding:12px; width:100%; font-size:15px; color:var(--ink); }
+
+  .send{ width:100%; border:0; border-radius:14px; padding:17px; background:var(--green); color:#fff; font-size:17px; font-weight:600; }
+  @media (prefers-color-scheme: dark){ .send{ color:#14240a; } }
+  .send:disabled{ opacity:.6; }
+  .msg{ margin:0 0 16px; padding:12px 14px; border-radius:10px; font-size:15px; background:var(--panel); border:1px solid var(--line); }
+  .msg.bad{ border-color:var(--red); color:var(--red); }
+  .msg.good{ border:2px solid var(--fern); }
+
+  h2{ font-size:18px; font-weight:600; margin:34px 0 10px; }
+  .req{ background:var(--panel); border:1px solid var(--line); border-left:5px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; }
+  .req.s-new{ border-left-color:var(--amber); }
+  .req.s-ordered{ border-left-color:var(--fern); }
+  .req .h{ display:flex; justify-content:space-between; gap:10px; align-items:baseline; }
+  .req .st{ font-size:13px; font-weight:600; white-space:nowrap; }
+  .s-new .st{ color:var(--amber); } .s-ordered .st{ color:var(--fern); } .s-done .st{ color:var(--muted); }
+  .req .j{ font-weight:600; font-size:15px; }
+  .req ul{ margin:6px 0 0; padding-left:18px; font-size:14px; }
+  .req .meta{ font-size:13px; color:var(--muted); margin-top:6px; }
+  .req .office{ margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--ok-soft); font-size:14px; }
+  .empty{ color:var(--muted); font-size:14px; }
+  .center{ max-width:420px; margin:14vh auto 0; padding:0 18px; text-align:center; color:var(--muted); }
+  .center b{ color:var(--ink); font-size:18px; display:block; margin-bottom:6px; }
+</style>
+</head>
+<body>
+<div id="app"><div class="center">Loading…</div></div>
+<datalist id="itemlist"></datalist>
+<script>
+(function(){
+  var API = (window.PIB_CONFIG && window.PIB_CONFIG.apiUrl) || "";
+  var key = (location.hash.match(/[#&]k=([A-Za-z0-9]+)/) || [])[1] || "";
+  try{ if(key) localStorage.setItem("req_key", key); else key = localStorage.getItem("req_key") || ""; }catch(e){}
+  var S = { name:"", mine:[], err:"", ok:"", busy:false, loaded:false,
+            job:"", need:"tomorrow", needDate:"", how:"", notes:"", items:[{ name:"", qty:"1" }], nonce:"" };
+  var app = document.getElementById("app");
+
+  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); }
+  function post(fields){
+    var body = new URLSearchParams();
+    Object.keys(fields).forEach(function(k){ body.set(k, fields[k]==null?"":fields[k]); });
+    return fetch(API, { method:"POST", body:body, cache:"no-store", credentials:"omit" })
+      .then(function(r){ return r.json(); })
+      .catch(function(){ return { ok:false, error:"Couldn’t reach the office system. Check your signal and try again — nothing was sent." }; });
+  }
+  function ymd(d){ return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"); }
+  function needBy(){
+    var d = new Date();
+    if(S.need==="today") return ymd(d);
+    if(S.need==="tomorrow"){ d.setDate(d.getDate()+1); return ymd(d); }
+    if(S.need==="date") return S.needDate;
+    return "";
+  }
+  function dayTxt(s){
+    if(!s) return ""; var d = new Date(s+"T12:00:00"); if(isNaN(d)) return s;
+    return d.toLocaleDateString("en-GB", { weekday:"short", day:"numeric", month:"short" });
+  }
+  function whenTxt(s){ var d = new Date(s); return isNaN(d) ? "" : d.toLocaleDateString("en-GB",{ day:"numeric", month:"short" })+" "+d.toLocaleTimeString("en-GB",{ hour:"2-digit", minute:"2-digit" }); }
+  var ST = { "new":"With the office", ordered:"Ordered", done:"Done" };
+
+  function load(){
+    if(!API){ app.innerHTML='<div class="center"><b>Page not set up</b>config.js is missing next to this page.</div>'; return; }
+    if(!key){ app.innerHTML='<div class="center"><b>Use your own link</b>Open the materials link the office sent you. Each engineer has their own.</div>'; return; }
+    post({ action:"reqform", key:key }).then(function(d){
+      if(!d.ok){
+        app.innerHTML='<div class="center"><b>'+(d.badkey?"This link has stopped working":"Couldn’t load the form")+'</b>'+esc(d.error||"")+'</div>';
+        if(d.badkey){ try{ localStorage.removeItem("req_key"); }catch(e){} }
+        return;
+      }
+      S.name = d.name; S.mine = d.mine || []; S.loaded = true;
+      document.getElementById("itemlist").innerHTML = (d.items||[]).map(function(n){ return '<option value="'+esc(n)+'">'; }).join("");
+      render();
+    });
+  }
+
+  function chip(group, val, label, cur){ return '<button type="button" class="chip" data-'+group+'="'+val+'" aria-pressed="'+(cur===val)+'">'+label+'</button>'; }
+  function render(){
+    var first = S.name.split(" ")[0];
+    var h = '<header><h1>Materials request</h1><p>'+esc(S.name)+'</p></header><main>';
+    if(S.ok) h += '<div class="msg good">'+esc(S.ok)+'</div>';
+    if(S.err) h += '<div class="msg bad">'+esc(S.err)+'</div>';
+    h += '<form id="f" novalidate>'+
+      '<fieldset><label class="lab" for="job">Job or customer <span class="opt">optional</span></label>'+
+      '<input type="text" id="job" value="'+esc(S.job)+'" placeholder="e.g. Smith, 14 Park Road, CR0" autocomplete="off"></fieldset>'+
+      '<fieldset><legend>Needed by</legend><div class="chips">'+
+        chip("need","today","Today",S.need)+chip("need","tomorrow","Tomorrow",S.need)+chip("need","date","Pick a day",S.need)+chip("need","","No rush",S.need)+'</div>'+
+        (S.need==="date"?'<input type="date" class="pickdate" id="nd" value="'+esc(S.needDate)+'" aria-label="Needed by">':'')+'</fieldset>'+
+      '<fieldset><legend>Getting it</legend><div class="chips">'+
+        chip("how","Collect from a branch","I’ll collect from a branch",S.how)+chip("how","Deliver to me","Deliver to me",S.how)+chip("how","","Either",S.how)+'</div></fieldset>'+
+      '<fieldset><legend>What you need</legend><div class="items">'+S.items.map(function(it, i){
+        return '<div class="item"><input type="text" list="itemlist" data-in="'+i+'" value="'+esc(it.name)+'" placeholder="Item — type to search" aria-label="Item '+(i+1)+'" autocomplete="off">'+
+          '<div class="qty"><button type="button" data-dn="'+i+'" aria-label="One less">−</button><input type="text" inputmode="decimal" data-iq="'+i+'" value="'+esc(it.qty)+'" aria-label="Quantity"><button type="button" data-up="'+i+'" aria-label="One more">+</button></div>'+
+          '<button type="button" class="rm" data-rm="'+i+'" aria-label="Remove this item"'+(S.items.length===1?' style="visibility:hidden"':'')+'>×</button></div>';
+      }).join("")+'</div><button type="button" class="add" id="add">+ Add another item</button></fieldset>'+
+      '<fieldset><label class="lab" for="nt">Anything else <span class="opt">optional</span></label>'+
+      '<textarea id="nt" placeholder="Sizes, brand, why it’s needed…">'+esc(S.notes)+'</textarea></fieldset>'+
+      '<button class="send" id="send"'+(S.busy?" disabled":"")+'>'+(S.busy?"Sending…":"Send to the office")+'</button></form>';
+    h += '<h2>Your requests</h2>' + (S.mine.length ? S.mine.map(function(r){
+      return '<div class="req s-'+esc(r.status)+'"><div class="h"><span class="j">'+esc(r.job||"Materials")+'</span><span class="st">'+esc(ST[r.status]||r.status)+'</span></div>'+
+        '<ul>'+(r.items||[]).map(function(i){ return '<li>'+(i.qty?esc(i.qty)+' × ':'')+esc(i.name)+'</li>'; }).join("")+'</ul>'+
+        '<div class="meta">Sent '+esc(whenTxt(r.at))+(r.needBy?' · needed '+esc(dayTxt(r.needBy)):'')+(r.how?' · '+esc(r.how.toLowerCase()):'')+'</div>'+
+        (r.note?'<div class="office">Office: '+esc(r.note)+'</div>':'')+'</div>';
+    }).join("") : '<p class="empty">Nothing sent yet, '+esc(first)+'.</p>');
+    app.innerHTML = h + '</main>';
+    wire();
+  }
+  function grab(){
+    var q = function(id){ return document.getElementById(id); };
+    if(q("job")) S.job = q("job").value;
+    if(q("nt")) S.notes = q("nt").value;
+    if(q("nd")) S.needDate = q("nd").value;
+    Array.prototype.forEach.call(document.querySelectorAll("[data-in]"), function(x){ S.items[+x.getAttribute("data-in")].name = x.value; });
+    Array.prototype.forEach.call(document.querySelectorAll("[data-iq]"), function(x){ S.items[+x.getAttribute("data-iq")].qty = x.value; });
+  }
+  function bump(i, by){ var n = parseFloat(S.items[i].qty)||0; n = Math.max(1, n+by); S.items[i].qty = String(n); }
+  function wire(){
+    var f = document.getElementById("f");
+    f.onclick = function(ev){
+      var b = ev.target.closest("button"); if(!b || b.id==="send") return;
+      grab(); S.ok = "";
+      if(b.hasAttribute("data-need")){ S.need = b.getAttribute("data-need"); render(); if(S.need==="date"){ var nd=document.getElementById("nd"); if(nd) nd.focus(); } return; }
+      if(b.hasAttribute("data-how")){ S.how = b.getAttribute("data-how"); render(); return; }
+      if(b.hasAttribute("data-up")){ bump(+b.getAttribute("data-up"), 1); render(); return; }
+      if(b.hasAttribute("data-dn")){ bump(+b.getAttribute("data-dn"), -1); render(); return; }
+      if(b.hasAttribute("data-rm")){ S.items.splice(+b.getAttribute("data-rm"), 1); render(); return; }
+      if(b.id==="add"){ S.items.push({ name:"", qty:"1" }); render(); var ins=document.querySelectorAll("[data-in]"); ins[ins.length-1].focus(); return; }
+    };
+    f.onsubmit = function(ev){
+      ev.preventDefault(); if(S.busy) return;
+      grab(); S.err = ""; S.ok = "";
+      var items = S.items.filter(function(i){ return i.name.trim(); });
+      if(!items.length){ S.err = "Add at least one item."; render(); return; }
+      if(S.need==="date" && !S.needDate){ S.err = "Pick the day you need it by, or choose another option."; render(); return; }
+      if(!S.nonce) S.nonce = Date.now()+"_"+Math.random().toString(36).slice(2);
+      S.busy = true; render();
+      post({ action:"reqsubmit", key:key, job:S.job.trim(), needBy:needBy(), how:S.how, notes:S.notes.trim(),
+             items:JSON.stringify(items.map(function(i){ return { name:i.name.trim(), qty:i.qty.trim() }; })), nonce:S.nonce }).then(function(d){
+        S.busy = false;
+        if(d.ok){
+          S.mine = d.mine || S.mine; S.nonce = "";
+          S.ok = "Sent — it’s on the office board now. You’ll see it change to Ordered below.";
+          S.job = ""; S.notes = ""; S.items = [{ name:"", qty:"1" }]; S.need = "tomorrow"; S.needDate = ""; S.how = "";
+          render(); window.scrollTo(0, 0);
+        } else { S.err = d.error || "That didn’t send — try again."; render(); }
+      });
+    };
+  }
+  document.addEventListener("visibilitychange", function(){
+    if(document.hidden || !S.loaded || S.busy) return;
+    post({ action:"reqform", key:key }).then(function(d){ if(d.ok){ S.mine = d.mine||[]; grab(); render(); } });
+  });
+  load();
+})();
+</script>
+</body>
+</html>
