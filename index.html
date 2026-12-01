@@ -1235,7 +1235,7 @@
 
   var STAT = { pending:"pending", actioned:"actioned", urgent:"urgent" };
   var el = function(id){ return document.getElementById(id); };
-  var BUILD = "2026-11-30c · Requests: set what we’re sending next to what they asked for";
+  var BUILD = "2026-11-30d · Engineers can change or cancel a request until you start on it";
 
   /* ---------- header normalisation ---------- */
   var MAP = {
@@ -8720,7 +8720,8 @@
       if(err || !data) reqS.state = reqS.reqs.length ? "stale" : "error";
       else if(!data.ok){ reqS.state = /unknown action/i.test(data.error||"") ? "olddeploy" : "apierror"; reqS.err = data.error||""; }
       else if(data.same){ reqS.state="ok"; }
-      else { reqS.reqs=data.reqs||[]; reqS.links=data.links||[]; reqS.rev=String(data.rev||""); reqS.state="ok"; reqS.err=""; }
+      else { reqS.reqs=data.reqs||[]; reqS.links=data.links||[]; reqS.rev=String(data.rev||""); reqS.state="ok"; reqS.err="";
+        reqS.reqs.forEach(function(r){ var dr=reqS.sendDraft[r.id]; if(dr && r.editedAt && (!dr._at || r.editedAt>dr._at)) delete reqS.sendDraft[r.id]; }); }
       render();
       if(cb) cb();
     }, 30000);
@@ -8786,6 +8787,7 @@
     if(r.notes) h+='<div class="reqnotes">'+esc(r.notes)+'</div>';
     h+='<div class="englines">'+
       engLine("Sent", reqAt(r.at))+
+      (r.editedAt?engLine("Changed by them", reqAt(r.editedAt)):'')+
       (r.needBy?'<div class="engline"><span>Needed by</span><b class="reqdue'+(late?" late":"")+'">'+esc(reqNeedTxt(r.needBy))+(late&&r.needBy<reqToday()?" — overdue":"")+'</b></div>':'')+
       (r.how?engLine("Getting it", r.how):'')+
       (last?engLine(r.status==="ordered"?"Ordered by":"Done by", (last.by||"")+" · "+reqAt(last.at)):'')+'</div>';
@@ -8944,7 +8946,7 @@
       var n=tr.querySelector(".sn"), q=tr.querySelector(".sq");
       out.push({ name: n ? n.value : tr.getAttribute("data-name"), asked: tr.getAttribute("data-asked")||"", qty: q ? q.value.trim() : "", extra: tr.hasAttribute("data-extra") });
     });
-    reqS.sendDraft[id]=out;
+    out._at=new Date().toISOString(); reqS.sendDraft[id]=out;
   }
   function reqSendTable(r){
     var lines=reqSendLines(r);
@@ -8971,7 +8973,7 @@
     el("detail").classList.add("wide");
     el("detailTitle").firstChild.textContent=r.engineer+" — materials request ";
     el("detailBody").innerHTML='<div class="reqbig">'+
-      '<p class="rbmeta">Sent '+esc(reqAt(r.at))+' · '+(r.items||[]).length+' item'+((r.items||[]).length===1?'':'s')+
+      '<p class="rbmeta">Sent '+esc(reqAt(r.at))+(r.editedAt?' · changed by '+esc(String(r.engineer).split(" ")[0])+' '+esc(reqAt(r.editedAt)):'')+' · '+(r.items||[]).length+' item'+((r.items||[]).length===1?'':'s')+
         (r.job?' · '+esc(r.job):'')+(r.needBy?' · needed '+esc(reqNeedTxt(r.needBy)):'')+(r.how?' · '+esc(r.how):'')+'</p>'+
       reqSendTable(r)+
       (r.notes?'<div class="rblab">From '+esc(String(r.engineer).split(" ")[0])+'</div><div class="rbnotes">'+esc(r.notes)+'</div>':'')+
@@ -8980,7 +8982,8 @@
       '<div class="rbacts"><span class="reqst">'+["new","ordered","done"].map(function(st){
           return '<button class="st-'+st+(r.status===st?" on":"")+'" data-rbst="'+st+'">'+stTxt[st]+'</button>'; }).join("")+'</span>'+
         '<span class="rbmsg" id="reqbigmsg"></span></div>'+
-      ((r.log||[]).length?'<div class="rblog">'+(r.log||[]).map(function(l){ return esc(reqAt(l.at))+' — '+esc(stTxt[l.st]||l.st)+(l.by?' by '+esc(l.by):''); }).join("<br>")+'</div>':'')+
+      ((r.log||[]).length?'<div class="rblog">'+(r.log||[]).map(function(l){ return esc(reqAt(l.at))+' — '+esc(l.st==="edited"?"Changed":(stTxt[l.st]||l.st))+(l.by?' by '+esc(l.by):''); }).join("<br>")+'</div>':'')+
+      (r.status==="new" && !(r.sending&&r.sending.length) ? '<div class="note" style="margin-top:8px">'+esc(String(r.engineer).split(" ")[0])+' can still change or cancel this until you mark it Ordered or save quantities.</div>' : '')+
       '</div>';
     el("detail").classList.add("show");
     var body=el("detailBody"), inp=el("reqbignote");

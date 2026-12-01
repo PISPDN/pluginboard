@@ -35,6 +35,11 @@
   header h1{ margin:0; font-size:22px; font-weight:600; line-height:1.2; }
   header p{ margin:4px 0 0; font-size:14px; opacity:.85; }
   .intro{ margin:0 0 18px; color:var(--muted); font-size:14px; }
+  .intro.edit{ color:var(--ink); background:var(--amber-soft); border:1px solid var(--amber); border-radius:10px; padding:10px 12px; }
+  .editbtns{ display:flex; gap:8px; margin-top:10px; }
+  .editbtns button{ flex:1; border:1px solid var(--line); background:var(--panel); border-radius:12px; padding:13px; font-size:15px; font-weight:600; }
+  .editbtns .danger{ color:var(--red); }
+  .editbtn{ margin-top:10px; width:100%; border:1px solid var(--line); background:var(--bg); border-radius:10px; padding:11px; font-size:15px; font-weight:600; }
 
   main{ max-width:560px; margin:0 auto; padding:18px 16px 48px; }
   fieldset{ border:0; margin:0 0 22px; padding:0; }
@@ -91,7 +96,7 @@
   var API = (window.PIB_CONFIG && window.PIB_CONFIG.apiUrl) || "";
   var key = (location.hash.match(/[#&]k=([A-Za-z0-9]+)/) || [])[1] || "";
   try{ if(key) localStorage.setItem("req_key", key); else key = localStorage.getItem("req_key") || ""; }catch(e){}
-  var S = { name:"", mine:[], err:"", ok:"", busy:false, loaded:false,
+  var S = { name:"", mine:[], err:"", ok:"", busy:false, loaded:false, editing:"", sure:"",
             job:"", need:"tomorrow", needDate:"", how:"", notes:"", items:[{ name:"", qty:"1" }], nonce:"" };
   var app = document.getElementById("app");
 
@@ -149,8 +154,11 @@
     var h = '<header><h1>Materials request</h1><p>'+esc(S.name)+'</p></header><main>';
     if(S.ok) h += '<div class="msg good">'+esc(S.ok)+'</div>';
     if(S.err) h += '<div class="msg bad">'+esc(S.err)+'</div>';
-    h += '<form id="f" novalidate>'+
-      '<p class="intro">For your next delivery from the warehouse.</p>'+
+    var ed = S.editing ? S.mine.filter(function(r){ return r.id===S.editing; })[0] : null;
+    if(S.editing && !ed){ S.editing = ""; }
+    h += '<form id="f" novalidate'+(ed?' class="editing"':'')+'>'+
+      (ed ? '<p class="intro edit"><b>Changing your request from '+esc(whenTxt(ed.at))+'</b><br>Save to update it on the office board.</p>'
+          : '<p class="intro">For your next delivery from the warehouse.</p>')+
       '<fieldset><legend>What you need</legend><div class="items">'+S.items.map(function(it, i){
         return '<div class="item"><input type="text" list="itemlist" data-in="'+i+'" value="'+esc(it.name)+'" placeholder="Item — type to search" aria-label="Item '+(i+1)+'" autocomplete="off">'+
           '<div class="qty"><button type="button" data-dn="'+i+'" aria-label="One less">−</button><input type="text" inputmode="decimal" data-iq="'+i+'" value="'+esc(it.qty)+'" aria-label="Quantity"><button type="button" data-up="'+i+'" aria-label="One more">+</button></div>'+
@@ -158,12 +166,17 @@
       }).join("")+'</div><button type="button" class="add" id="add">+ Add another item</button></fieldset>'+
       '<fieldset><label class="lab" for="nt">Anything else <span class="opt">optional</span></label>'+
       '<textarea id="nt" placeholder="Sizes, brand, anything the warehouse should know…">'+esc(S.notes)+'</textarea></fieldset>'+
-      '<button class="send" id="send"'+(S.busy?" disabled":"")+'>'+(S.busy?"Sending…":"Send to the office")+'</button></form>';
+      '<button class="send" id="send"'+(S.busy?" disabled":"")+'>'+(S.busy?(ed?"Saving…":"Sending…"):(ed?"Save changes":"Send to the office"))+'</button>'+
+      (ed ? '<div class="editbtns"><button type="button" class="ghost" data-stop="1">Stop editing</button>'+
+            '<button type="button" class="ghost danger" data-cancelreq="'+esc(ed.id)+'">'+(S.sure===ed.id?"Tap again to cancel it":"Cancel this request")+'</button></div>' : '')+
+      '</form>';
     h += '<h2>Your requests</h2>' + (S.mine.length ? S.mine.map(function(r){
       return '<div class="req s-'+esc(r.status)+'"><div class="h"><span class="j">'+esc(whenTxt(r.at))+'</span><span class="st">'+esc(ST[r.status]||r.status)+'</span></div>'+
         '<ul>'+lines(r)+'</ul>'+
         (r.notes?'<div class="meta">'+esc(r.notes)+'</div>':'')+
-        (r.note?'<div class="office">Office: '+esc(r.note)+'</div>':'')+'</div>';
+        (r.note?'<div class="office">Office: '+esc(r.note)+'</div>':'')+
+        (r.editedAt?'<div class="meta">You changed this '+esc(whenTxt(r.editedAt))+'</div>':'')+
+        (r.editable ? (S.editing===r.id ? '<div class="meta"><b>Editing above</b></div>' : '<button type="button" class="editbtn" data-edit="'+esc(r.id)+'">Change this request</button>') : '')+'</div>';
     }).join("") : '<p class="empty">Nothing sent yet, '+esc(first)+'.</p>');
     app.innerHTML = h + '</main>';
     wire();
@@ -175,11 +188,38 @@
     Array.prototype.forEach.call(document.querySelectorAll("[data-iq]"), function(x){ S.items[+x.getAttribute("data-iq")].qty = x.value; });
   }
   function bump(i, by){ var n = parseFloat(S.items[i].qty)||0; n = Math.max(1, n+by); S.items[i].qty = String(n); }
+  function startEdit(id){
+    var r = S.mine.filter(function(x){ return x.id===id; })[0]; if(!r) return;
+    S.editing = id; S.sure = ""; S.ok = ""; S.err = ""; S.nonce = "";
+    S.items = (r.items||[]).map(function(i){ return { name:i.name, qty:String(i.qty||"") }; });
+    if(!S.items.length) S.items = [{ name:"", qty:"1" }];
+    S.notes = r.notes || "";
+    render(); window.scrollTo(0, 0);
+  }
+  function stopEdit(msg){ S.editing = ""; S.sure = ""; S.items = [{ name:"", qty:"1" }]; S.notes = ""; S.ok = msg || ""; render(); window.scrollTo(0, 0); }
   function wire(){
     var f = document.getElementById("f");
+    Array.prototype.forEach.call(document.querySelectorAll("[data-edit]"), function(b){
+      b.onclick = function(){
+        if(S.editing === "" ){ grab(); }
+        startEdit(b.getAttribute("data-edit"));
+      };
+    });
     f.onclick = function(ev){
       var b = ev.target.closest("button"); if(!b || b.id==="send") return;
       grab(); S.ok = "";
+      if(b.hasAttribute("data-stop")){ stopEdit(""); return; }
+      if(b.hasAttribute("data-cancelreq")){
+        var cid = b.getAttribute("data-cancelreq");
+        if(S.sure !== cid){ S.sure = cid; render(); return; }
+        S.busy = true; render();
+        post({ action:"reqcancel", key:key, id:cid }).then(function(d){
+          S.busy = false; if(d.mine) S.mine = d.mine;
+          if(d.ok) stopEdit("Request cancelled — it’s been taken off the office board.");
+          else { S.err = d.error || "Couldn’t cancel it — try again."; if(d.locked || d.gone) stopEdit(""); S.err = d.error || S.err; render(); }
+        });
+        return;
+      }
       if(b.hasAttribute("data-up")){ bump(+b.getAttribute("data-up"), 1); render(); return; }
       if(b.hasAttribute("data-dn")){ bump(+b.getAttribute("data-dn"), -1); render(); return; }
       if(b.hasAttribute("data-rm")){ S.items.splice(+b.getAttribute("data-rm"), 1); render(); return; }
@@ -190,6 +230,17 @@
       grab(); S.err = ""; S.ok = "";
       var items = S.items.filter(function(i){ return i.name.trim(); });
       if(!items.length){ S.err = "Add at least one item."; render(); return; }
+      if(S.editing){
+        S.busy = true; render();
+        post({ action:"reqedit", key:key, id:S.editing, notes:S.notes.trim(),
+               items:JSON.stringify(items.map(function(i){ return { name:i.name.trim(), qty:i.qty.trim() }; })) }).then(function(d){
+          S.busy = false; if(d.mine) S.mine = d.mine;
+          if(d.ok) stopEdit("Changes saved — the office board has the updated list.");
+          else if(d.locked || d.gone){ var e = d.error; stopEdit(""); S.err = e; render(); }
+          else { S.err = d.error || "That didn’t save — try again."; render(); }
+        });
+        return;
+      }
       if(!S.nonce) S.nonce = Date.now()+"_"+Math.random().toString(36).slice(2);
       S.busy = true; render();
       post({ action:"reqsubmit", key:key, notes:S.notes.trim(),
